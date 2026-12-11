@@ -1,6 +1,10 @@
 const audio = document.getElementById("audioContinuar");
 
 document.addEventListener("click", function () {
+    setTimeout(function () {
+        window.location.href = "seleccion.html";
+    }, 2000);
+
     document.getElementById("pantallaNegra").classList.add("activa");
 
     const fadeOut = setInterval(function () {
@@ -15,6 +19,10 @@ document.addEventListener("click", function () {
     }, 100);
 
 }, { once: true });
+
+
+
+
 
 const nieve = document.querySelector(".nieve");
 
