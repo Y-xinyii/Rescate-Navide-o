@@ -50,3 +50,23 @@ p {
 #pantallaNegra.activa {
     opacity: 1;
 }
+
+@keyframes caer {
+    from {
+        transform: translate(0, -10vh);
+    }
+
+    to {
+        transform: translate(40px, 110vh);
+    }
+}
+
+.nieve span {
+    position: fixed;
+    top: -20px;
+    background-color: white;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: caer linear infinite;
+    z-index: 10;
+}
