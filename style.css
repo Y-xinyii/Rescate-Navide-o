@@ -1,0 +1,52 @@
+body {
+    background-image: url("assets/backgrounds/castillo.webp");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    height: 100vh;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+h1 {
+    color: #f5d89a;
+    font-size: 64px;
+    text-shadow: 4px 4px 0 #24182e;
+    margin: 0;
+    animation: aparecer 3s ease-in-out forwards;
+}
+
+p {
+    color: #fff1d6;
+    font-size: 28px;
+    font-weight: bold;
+    text-shadow: 2px 2px 4px black;
+    margin-top: 15px;
+    animation: aparecer 3s ease-in-out forwards;
+}
+
+@keyframes aparecer {
+    0% {
+        opacity: 0;
+    }
+    100% {
+        opacity: 1;
+    }
+}
+
+#pantallaNegra {
+    position: fixed;
+    inset: 0;
+    background-color: black;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 2s ease-in-out;
+    z-index: 100;
+}
+
+#pantallaNegra.activa {
+    opacity: 1;
+}
