@@ -1,0 +1,121 @@
+body {
+    margin: 0;
+    height: 100vh;
+    background-color: #15111e;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+}
+
+#mazmorra {
+    position: relative;
+    width: min(100vw, 177.586vh);
+    aspect-ratio: 1648 / 928;
+    height: auto;
+    background-image: url("assets/backgrounds/mazmorra.png");
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+}
+
+#jugador {
+    position: absolute;
+    width: 7%;
+    height: auto;
+    left: 50%;
+    top: 65%;
+    transform: translate(-50%, -50%);
+    image-rendering: pixelated;
+    z-index: 2;
+}
+
+#muroFrontal {
+    position: absolute;
+    inset: 0;
+    background-image: url("assets/maps/muro_frontal.png");
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    z-index: 3;
+    pointer-events: none;
+}
+
+#hud {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    z-index: 10;
+    background-color: #b28b60;
+    border: 3px solid #50382e;
+    border-radius: 4px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-shadow: 4px 4px 0 #17111e;
+}
+
+#vida, #mana {
+    width: 180px;
+    height: 22px;
+    color: white;
+    font-weight: bold;
+    font-size: 18px;
+    text-align: center;
+    border: 2px solid #302436;
+    text-shadow: 2px 2px 0 #302436;
+}
+
+#vida {
+    background: linear-gradient(
+        #ef7580 15%,
+        #b93649 15%
+    );
+}
+
+#mana {
+    background: linear-gradient(
+        #83c7ff 15%,
+        #326eb8 15%
+    );
+}
+
+#minimapa {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    width: 140px;
+    padding: 8px;
+    background-color: #211a2b;
+    border: 3px solid #b28b60;
+    box-shadow: 4px 4px 0 #17111e;
+    z-index: 10;
+}
+
+#mapa {
+    height: 110px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.sala {
+    width: 24px;
+    height: 24px;
+    background-color: #766681;
+    border: 2px solid #302436;
+}
+
+.sala.actual {
+    background-color: #f5d89a;
+    border-color: #fff1d6;
+}
+
+#numeroSala {
+    color: #f5d89a;
+    text-align: center;
+    font-weight: bold;
+    margin-top: 6px;
+}

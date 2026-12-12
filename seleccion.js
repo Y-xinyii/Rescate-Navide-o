@@ -23,4 +23,11 @@ chica.addEventListener("click", function () {
 confirmar.addEventListener("click", function () {
     localStorage.setItem("personaje", personajeSeleccionado);
     console.log("Personaje guardado:", personajeSeleccionado);
+    
+    window.location.href = "mazmorra.html";
+});
+
+confirmar.addEventListener("click", function () {
+    localStorage.setItem("personaje", personajeSeleccionado);
+    console.log("Personaje guardado:", personajeSeleccionado);
 });
