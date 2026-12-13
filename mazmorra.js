@@ -11,12 +11,20 @@ let x = 50;
 let y = 65;
 let vidaJugador = 6;
 const vidaMaximaJugador = 6;
+let escudoJugador = 6;
+const escudoMaximoJugador = 6;
+let ultimaRecuperacion = 0;
 let ultimoDano = -Infinity;
+let ultimoAtaque = -Infinity;
+const tiempoAtaque = 400;
+const danoJugador = 1;
+const radioAtaqueJugador = 8;
 const velocidad = 0.5;
 const velocidadX = velocidad * (928 / 1648);
 
 const contenedorEnemigos = document.getElementById("enemigos");
 const enemigos = [];
+const proyectiles = [];
 function crearEnemigo(tipo, posicionX, posicionY) {
     const elemento = document.createElement("div");
 
@@ -41,15 +49,17 @@ function crearEnemigo(tipo, posicionX, posicionY) {
         y: posicionY,
         vida: 3,
         vidaMaxima: 3,
-        velocidad: 0.18,
+        velocidad: tipo === "muneco_nieve" ? 0.12 : 0.25,
         estado: "patrullar",
         origenX: posicionX,
         origenY: posicionY,
         destinoX: posicionX,
         destinoY: posicionY,
-        radioDeteccion: 25,
+        radioDeteccion: tipo === "muneco_nieve" ? 30 : 25,
         radioPatrulla: 8,
-        radioAtaque: 8,
+        radioAtaque: tipo === "muneco_nieve" ? 20 : 8,
+        tiempoAviso: tipo === "muneco_nieve" ? 800 : 500,
+        tiempoEnfriamiento: tipo === "muneco_nieve" ? 2000 : 1000,
         tiempoEstado: 0
     });
 }
@@ -75,8 +85,21 @@ function recibirDano(cantidad) {
         return;
     }
     ultimoDano = ahora;
+    ultimaRecuperacion = ahora;
 
-    vidaJugador = Math.max(0, vidaJugador - cantidad);
+    if (escudoJugador > 0) {
+        escudoJugador = Math.max(0, escudoJugador - cantidad);
+    } else {
+        vidaJugador = Math.max(0, vidaJugador - cantidad);
+    }
+    document.getElementById("escudo").textContent =
+        "🛡 " + escudoJugador + "/" + escudoMaximoJugador;
+
+    const porcentajeEscudo =
+        (escudoJugador / escudoMaximoJugador) * 100;
+    document.getElementById("escudo").style.backgroundSize =
+        porcentajeEscudo + "% 100%";
+
 
     document.getElementById("vida").textContent =
         "♥ " + vidaJugador + "/" + vidaMaximaJugador;
@@ -120,6 +143,71 @@ function colisionEntreEnemigos(enemigo, nuevoX, nuevoY) {
     });
 }
 
+
+function lanzarBolaNieve(enemigo) {
+    const dx = (x - enemigo.x) * (1648 / 928);
+    const dy = y - enemigo.y;
+    const distancia = Math.hypot(dx, dy);
+
+    if (distancia === 0) {
+        return;
+    }
+
+    const bola = document.createElement("div");
+    bola.classList.add("bolaNieve");
+
+    bola.style.left = enemigo.x + "%";
+    bola.style.top = enemigo.y + "%";
+
+    document.getElementById("mazmorra").appendChild(bola);
+    console.log("Bola de nieve creada");
+
+    proyectiles.push({
+        elemento: bola,
+        x: enemigo.x,
+        y: enemigo.y,
+        vx: (dx / distancia) * 0.65 * (928 / 1648),
+        vy: (dy / distancia) * 0.65,
+        dano: 1
+    });
+}
+
+
+
+function moverProyectiles() {
+    for (let i = proyectiles.length - 1; i >= 0; i--) {
+        const proyectil = proyectiles[i];
+
+        proyectil.x += proyectil.vx;
+        proyectil.y += proyectil.vy;
+
+        proyectil.elemento.style.left = proyectil.x + "%";
+        proyectil.elemento.style.top = proyectil.y + "%";
+
+        const distanciaJugador = Math.hypot(
+            (x - proyectil.x) * (1648 / 928),
+            y - proyectil.y
+        );
+
+        if (distanciaJugador < 3.5) {
+            recibirDano(proyectil.dano);
+
+            proyectil.elemento.remove();
+            proyectiles.splice(i, 1);
+            continue;
+        }
+
+        if (proyectil.x < 13 || proyectil.x > 87 ||
+            proyectil.y < 23 || proyectil.y > 87) {
+
+            proyectil.elemento.remove();
+            proyectiles.splice(i, 1);
+        }
+    }
+}
+
+
+
 function moverEnemigos() {
     enemigos.forEach(function (enemigo) {
         const anteriorX = enemigo.x;
@@ -132,14 +220,15 @@ function moverEnemigos() {
 
         const ahora = performance.now();
         if (enemigo.estado === "avisar") {
-            if (ahora - enemigo.tiempoEstado >= 800) {
+            if (ahora - enemigo.tiempoEstado >= enemigo.tiempoAviso) {
                 enemigo.estado = "atacar";
                 enemigo.tiempoEstado = ahora;
 
                 enemigo.elemento.classList.remove("avisar");
                 enemigo.elemento.classList.add("atacar");
-
-                
+                if (enemigo.tipo === "muneco_nieve") {
+                    lanzarBolaNieve(enemigo);
+                }                
             }
             return;
         }
@@ -152,7 +241,8 @@ function moverEnemigos() {
 
                 enemigo.elemento.classList.remove("atacar");
             } else {
-                if (distanciaJugador <= enemigo.radioAtaque) {
+                if (enemigo.tipo === "elfo" &&
+                    distanciaJugador <= enemigo.radioAtaque) {
                     recibirDano(1);
                 }
             }
@@ -161,7 +251,7 @@ function moverEnemigos() {
 
 
         if (enemigo.estado === "enfriamiento") {
-            if (ahora - enemigo.tiempoEstado < 1500) {
+            if (ahora - enemigo.tiempoEstado < enemigo.tiempoEnfriamiento) {
                 return;
             }
             enemigo.estado = "patrullar";
@@ -238,6 +328,33 @@ function moverEnemigos() {
     });
 }
 
+
+function recuperarEscudo() {
+    const ahora = performance.now();
+
+    if (vidaJugador <= 0 ||
+        escudoJugador >= escudoMaximoJugador ||
+        ahora - ultimoDano < 5000) {
+        return;
+    }
+
+    if (ahora - ultimaRecuperacion >= 1000) {
+        escudoJugador++;
+        ultimaRecuperacion = ahora;
+
+        document.getElementById("escudo").textContent =
+            "🛡 " + escudoJugador + "/" + escudoMaximoJugador;
+
+        const porcentajeEscudo =
+            (escudoJugador / escudoMaximoJugador) * 100;
+
+        document.getElementById("escudo").style.backgroundSize =
+            porcentajeEscudo + "% 100%";
+    }
+}
+
+
+
 function moverJugador() {
     if (vidaJugador <= 0) {
         jugador.classList.remove("herido");
@@ -286,17 +403,47 @@ function moverJugador() {
     });
     jugador.style.zIndex = 2;
     moverEnemigos();
+    moverProyectiles();
+    recuperarEscudo();
     requestAnimationFrame(moverJugador);
-}
+    }
 moverJugador();
 
 
 const ataque = document.getElementById("ataque");
 
 document.addEventListener("mousedown", function (event) {
+    const ahora = performance.now();
+    if (ahora - ultimoAtaque < tiempoAtaque) {
+        return;
+    }
+    ultimoAtaque = ahora;
+
     if (event.button === 0 && vidaJugador > 0) {
-        ataque.style.left = x + "%";
-        ataque.style.top = y + "%";
+        const sala = document.getElementById("mazmorra");
+        const rect = sala.getBoundingClientRect();
+
+        const rectJugador = jugador.getBoundingClientRect();
+        const jugadorX =
+            rectJugador.left + rectJugador.width / 2 - rect.left;
+
+        const jugadorY =
+            rectJugador.top + rectJugador.height / 2 - rect.top;
+
+        const ratonX = event.clientX - rect.left;
+        const ratonY = event.clientY - rect.top;
+
+        const angulo = Math.atan2(
+            ratonY - jugadorY,
+            ratonX - jugadorX
+        );
+        const distanciaAtaque = rect.height * 0.085;
+
+        ataque.style.left =
+            jugadorX + Math.cos(angulo) * distanciaAtaque + "px";
+
+        ataque.style.top =
+            jugadorY + Math.sin(angulo) * distanciaAtaque + "px";
 
         ataque.classList.add("activo");
 

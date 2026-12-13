@@ -28,7 +28,7 @@ body {
     top: 65%;
     transform: translate(-50%, -50%);
     image-rendering: pixelated;
-    z-index: 2;
+    z-index: 4;
 }
 
 #muroFrontal {
@@ -57,7 +57,11 @@ body {
     box-shadow: 4px 4px 0 #17111e;
 }
 
-#vida, #mana {
+#vida, #escudo, #mana {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
     width: 180px;
     height: 22px;
     color: white;
@@ -129,8 +133,9 @@ body {
 
 #ataque {
     position: absolute;
-    width: 45px;
-    height: 45px;
+    width: 5%;
+    aspect-ratio: 1;
+    height: auto;
     border-radius: 50%;
     background-color: #fff1d6;
     opacity: 0;
@@ -145,11 +150,11 @@ body {
 @keyframes golpear {
     from {
         opacity: 0.9;
-        transform: scale(0.5);
+        transform: translate(-50%, -50%) scale(0.5);
     }
     to {
         opacity: 0;
-        transform: scale(1.3);
+        transform: translate(-50%, -50%) scale(1.3);
     }
 }
 
@@ -229,4 +234,41 @@ body {
     to {
         opacity: 0;
     }
+}
+
+
+.bolaNieve {
+    position: absolute;
+    width: 1.4%;
+    aspect-ratio: 1;
+    background-color: #e8f1f5;
+    clip-path: polygon(
+        25% 0, 75% 0,
+        75% 12.5%, 87.5% 12.5%,
+        87.5% 25%, 100% 25%,
+        100% 75%, 87.5% 75%,
+        87.5% 87.5%, 75% 87.5%,
+        75% 100%, 25% 100%,
+        25% 87.5%, 12.5% 87.5%,
+        12.5% 75%, 0 75%,
+        0 25%, 12.5% 25%,
+        12.5% 12.5%, 25% 12.5%
+    );
+    box-shadow: inset -4px -4px 0 #91afc8;
+    transform: translate(-50%, -50%);
+    z-index: 2;
+    pointer-events: none;
+}
+
+
+
+#escudo {
+    background-color: #302436;
+    background-image: linear-gradient(
+        #dce5ed 15%, #8796a8 15%
+    );
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    background-position: left center;
+    transition: background-size 0.3s ease;
 }
