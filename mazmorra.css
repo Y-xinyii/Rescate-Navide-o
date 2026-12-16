@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
 body {
     margin: 0;
     height: 100vh;
@@ -38,7 +40,7 @@ body {
     background-size: 100% 100%;
     background-position: center;
     background-repeat: no-repeat;
-    z-index: 3;
+    z-index: 0;
     pointer-events: none;
 }
 
@@ -87,11 +89,17 @@ body {
 
 
 #mana {
-    background: linear-gradient(
+    background-color: #302436;
+    background-image: linear-gradient(
         #83c7ff 15%,
         #326eb8 15%
     );
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    background-position: left center;
+    transition: background-size 0.3s ease;
 }
+
 
 #minimapa {
     position: fixed;
@@ -105,24 +113,21 @@ body {
     z-index: 10;
 }
 
+
 #mapa {
-    height: 110px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    position: relative;
+    width: 100%;
+    height: 140px;
+    overflow: hidden;
 }
 
-.sala {
-    width: 24px;
-    height: 24px;
-    background-color: #766681;
-    border: 2px solid #302436;
+#mapa svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    shape-rendering: crispEdges;
 }
 
-.sala.actual {
-    background-color: #f5d89a;
-    border-color: #fff1d6;
-}
 
 #numeroSala {
     color: #f5d89a;
@@ -174,10 +179,10 @@ body {
 
 .vidaEnemigo {
     visibility: hidden;
-    width: 65%;
-    height: 7px;
+    width: 55%;
+    height: 4px;
     background-color: #302436;
-    border: 2px solid #17111e;
+    border: 1px solid #17111e;
     margin: 0 auto 5px;
 }
 
@@ -189,6 +194,7 @@ body {
     width: 100%;
     height: 100%;
     background-color: #e54848;
+    transition: width 0.15s ease;
 }
 
 
@@ -210,6 +216,7 @@ body {
 }
 
 
+
 #jugador.herido {
     animation: danoJugador 0.15s infinite alternate;
 }
@@ -222,6 +229,7 @@ body {
         filter: brightness(2);
     }
 }
+
 
 
 #jugador.muerto {
@@ -237,7 +245,9 @@ body {
 }
 
 
+
 .bolaNieve {
+    filter: drop-shadow(0 0 4px red);
     position: absolute;
     width: 1.4%;
     aspect-ratio: 1;
@@ -271,4 +281,279 @@ body {
     background-repeat: no-repeat;
     background-position: left center;
     transition: background-size 0.3s ease;
+}
+
+
+
+.enemigo.muerto img {
+    animation: muerteEnemigo 0.5s ease-out forwards;
+}
+@keyframes muerteEnemigo {
+    0% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    30% {
+        filter: brightness(2);
+        transform: scale(1.1);
+    }
+    100% {
+        opacity: 0;
+        transform: scaleY(0.2);
+    }
+}
+
+
+
+.restos {
+    position: absolute;
+    width: 7%;
+    height: auto;
+    transform: translate(-50%, -50%);
+    image-rendering: pixelated;
+    pointer-events: none;
+    z-index: 0;
+}
+
+
+
+
+.enemigo.arbol_navidad {
+    width: 10%;
+}
+
+
+
+.enemigo.mimico {
+    width: 10%;
+}
+
+
+.enemigo.mimico.atacar {
+    animation: mordisco 0.3s ease-in-out;
+}
+@keyframes mordisco {
+    0%, 100% {
+        transform: translate(-50%, -50%) scale(1);
+    }
+
+    50% {
+        transform: translate(-50%, -50%) scale(1.2, 0.85);
+        filter: drop-shadow(0 0 8px red);
+    }
+}
+
+
+
+#monedas {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+#monedas img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+#cantidadMonedas {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 11px;
+    color: white;
+    text-shadow: 2px 2px 0 #17111e;
+}
+
+
+.moneda {
+    position: absolute;
+    width: 3%;
+    aspect-ratio: 1;
+    background-image: url("assets/items/moneda.png");
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+    image-rendering: pixelated;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 1;
+}
+
+
+
+.orbeMana {
+    position: absolute;
+    width: 1.2%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(
+        circle,
+        #e1f8ff,
+        #56c7ff,
+        #326eb8
+    );
+    box-shadow: 0 0 6px #56c7ff;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    z-index: 1;
+}
+
+
+
+.cierre {
+    position: absolute;
+    inset: 0;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+    pointer-events: none;
+    z-index: 0;
+}
+
+
+
+#salidaArriba {
+    position: absolute;
+    left: 45.5%;
+    top: 0;
+    width: 9%;
+    height: 28%;
+    background: linear-gradient(
+        to bottom,
+        #15111e 85%,
+        transparent 100%
+    );
+    pointer-events: none;
+    z-index: 0;
+    display: none;
+}
+
+#salidaArriba::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 96%;
+    transform: translate(-50%, -50%);
+    width: 240%;
+    height: 55%;
+    background: radial-gradient(
+        ellipse,
+        #15111e 30%,
+        rgba(21, 17, 30, 0.95) 45%,
+        rgba(21, 17, 30, 0.5) 70%,
+        transparent 100%
+    );
+    filter: blur(8px);
+}
+
+
+
+
+#cierreAbajo {
+    background-image: url("assets/maps/cierre_abajo.png");
+    z-index: 0;
+}
+#cierreIzquierda {
+    background-image: url("assets/maps/cierre_izquierda.png");
+}
+
+#cierreDerecha {
+    background-image: url("assets/maps/cierre_derecha.png");
+}
+
+
+
+#mazmorra.pasillo {
+
+    background-size: auto 40% !important;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-color: #15111e;
+}
+
+#mazmorra.pasillo #muroFrontal,
+#mazmorra.pasillo #cierreAbajo,
+#mazmorra.pasillo #cierreIzquierda,
+#mazmorra.pasillo #cierreDerecha,
+#mazmorra.pasillo #salidaArriba {
+    display: none !important;
+}
+
+
+
+#mazmorra.pasillo::before,
+#mazmorra.pasillo::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 16%;
+    height: 12%;
+    pointer-events: none;
+    z-index: 5;
+}
+
+#mazmorra.pasillo::before {
+    top: 28%;
+    background: linear-gradient(
+        to bottom,
+        #15111e 25%,
+        rgba(21, 17, 30, 0.95) 45%,
+        transparent 100%
+    );
+}
+
+#mazmorra.pasillo::after {
+    bottom: 28%;
+    background: linear-gradient(
+        to top,
+        #15111e 25%,
+        rgba(21, 17, 30, 0.95) 45%,
+        transparent 100%
+    );
+}
+
+
+.enemigo.preparando img {
+    animation: avisoAtaque 0.15s infinite alternate;
+    filter: drop-shadow(0 0 8px red);
+}
+
+
+#mazmorra.pasillo.horizontal {
+    background-image: url("assets/maps/pasillo_horizontal.png") !important;
+    background-size: 40% auto !important;
+}
+
+#mazmorra.pasillo.horizontal::before,
+#mazmorra.pasillo.horizontal::after {
+    top: 50%;
+    bottom: auto;
+    width: 8%;
+    height: 28%;
+    transform: translateY(-50%);
+}
+
+#mazmorra.pasillo.horizontal::before {
+    left: 28%;
+    background: linear-gradient(
+        to right,
+        #15111e 25%,
+        rgba(21, 17, 30, 0.95) 45%,
+        transparent 100%
+    );
+}
+
+#mazmorra.pasillo.horizontal::after {
+    left: auto;
+    right: 28%;
+    background: linear-gradient(
+        to left,
+        #15111e 25%,
+        rgba(21, 17, 30, 0.95) 45%,
+        transparent 100%
+    );
 }

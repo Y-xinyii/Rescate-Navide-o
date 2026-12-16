@@ -10,25 +10,80 @@ if (personaje === "chica") {
 let x = 50;
 let y = 65;
 let vidaJugador = 6;
-const vidaMaximaJugador = 6;
+let vidaMaximaJugador = 6;
 let escudoJugador = 6;
 const escudoMaximoJugador = 6;
 let ultimaRecuperacion = 0;
 let ultimoDano = -Infinity;
 let ultimoAtaque = -Infinity;
-const tiempoAtaque = 400;
-const danoJugador = 1;
-const radioAtaqueJugador = 8;
+const tiempoAtaque = 250;
+const danoJugador = 2;
+const radioAtaqueJugador = 15;
 const velocidad = 0.5;
 const velocidadX = velocidad * (928 / 1648);
 
 const contenedorEnemigos = document.getElementById("enemigos");
 const enemigos = [];
 const proyectiles = [];
+
+let monedasJugador = 0;
+const monedasSuelo = [];
+
+let manaJugador = 250;
+let manaMaximoJugador = 250;
+const energiaSuelo = [];
+
+let salaTieneMoneda = Math.random() < 0.5;
+let monedaSoltada = false;
+let salaInicial = true;
+let enPasillo = false;
+let inicioCombate = Infinity;
+let totalOleadas = 1 + Math.floor(Math.random() * 2);
+let oleadaActual = 0;
+let esperandoOleada = false;
+let salaCompletada = false;
+let numeroHabitacion = 0;
+
+let nivelActual = 1;
+let subnivelActual = 1;
+
+const subnivelMaximo = 5;
+
+let maximoHabitaciones = 6;
+
+let habitaciones = [];
+
+let habitacionActual = null;
+
+const direcciones = [
+    "arriba",
+    "abajo",
+    "izquierda",
+    "derecha"
+];
+
+let direccionPasillo = "arriba";
+let habitacionDestino = null;
+
+const nivelMaximo = 5;
+
+const movimientosMapa = {
+    arriba: { x: 0, y: -1 },
+    abajo: { x: 0, y: 1 },
+    izquierda: { x: -1, y: 0 },
+    derecha: { x: 1, y: 0 }
+};
+
+document.getElementById("salidaArriba").style.display = "block";
+document.getElementById("cierreAbajo").style.display = "block";
+document.getElementById("cierreIzquierda").style.display = "block";
+document.getElementById("cierreDerecha").style.display = "block";
+
 function crearEnemigo(tipo, posicionX, posicionY) {
     const elemento = document.createElement("div");
 
     elemento.classList.add("enemigo");
+    elemento.classList.add(tipo);
 
     elemento.innerHTML = `
         <div class="vidaEnemigo">
@@ -47,9 +102,14 @@ function crearEnemigo(tipo, posicionX, posicionY) {
         tipo: tipo,
         x: posicionX,
         y: posicionY,
-        vida: 3,
-        vidaMaxima: 3,
-        velocidad: tipo === "muneco_nieve" ? 0.12 : 0.25,
+        vida: tipo === "arbol_navidad" ? 5 :
+            tipo === "mimico" ? 4 : 3,
+
+        vidaMaxima: tipo === "arbol_navidad" ? 5 :
+            tipo === "mimico" ? 4 : 3,
+        velocidad: tipo === "arbol_navidad" ? 0.06 :
+            tipo === "muneco_nieve" ? 0.09 :
+            tipo === "mimico" ? 0.15 : 0.18,
         estado: "patrullar",
         origenX: posicionX,
         origenY: posicionY,
@@ -57,15 +117,43 @@ function crearEnemigo(tipo, posicionX, posicionY) {
         destinoY: posicionY,
         radioDeteccion: tipo === "muneco_nieve" ? 30 : 25,
         radioPatrulla: 8,
-        radioAtaque: tipo === "muneco_nieve" ? 20 : 8,
-        tiempoAviso: tipo === "muneco_nieve" ? 800 : 500,
-        tiempoEnfriamiento: tipo === "muneco_nieve" ? 2000 : 1000,
-        tiempoEstado: 0
+        radioAtaque: tipo === "arbol_navidad" ? 18 :
+            tipo === "muneco_nieve" ? 20 : 8,
+        tiempoAviso: tipo === "arbol_navidad" ? 300 :
+            tipo === "mimico" ? 200 : 100,
+        tiempoEnfriamientoCerca: tipo === "arbol_navidad" ? 1500 :
+            tipo === "muneco_nieve" ? 1000 : 800,
+
+        tiempoEnfriamientoLejos: tipo === "arbol_navidad" ? 4000 :
+            tipo === "muneco_nieve" ? 3000 : 2500,
+        tiempoEstado: 0,
+        direccionAtaqueX: 0,
+        direccionAtaqueY: 0,
+        velocidadEmbestida: 1.0,
+        danoEmbestida: 2,
+        embestidaImpactada: false
     });
 }
-crearEnemigo("muneco_nieve", 70, 45);
-crearEnemigo("muneco_nieve", 30, 40);
-crearEnemigo("elfo", 75, 70);
+function generarEnemigos() {
+    oleadaActual++;
+
+    document.getElementById("numeroSala").textContent =
+        "Nivel " + nivelActual + "-" + subnivelActual + " | Oleada " + oleadaActual + "/" + totalOleadas;
+    const cantidad = 2 + Math.floor(Math.random() * 3);
+    const tipos = [
+        "muneco_nieve",
+        "elfo",
+        "arbol_navidad",
+        "mimico"
+    ];
+    for (let i = 0; i < cantidad; i++) {
+        const tipo = tipos[Math.floor(Math.random() * tipos.length)];
+        const posicionX = 25 + Math.random() * 50;
+        const posicionY = 30 + Math.random() * 30;
+
+        crearEnemigo(tipo, posicionX, posicionY);
+    }
+}
 
 const teclas = {};
 
@@ -119,6 +207,9 @@ function recibirDano(cantidad) {
 
 function hayColision(nuevoX, nuevoY) {
     return enemigos.some(function (enemigo) {
+                if (enemigo.vida <= 0) {
+                    return false;
+                }
         if (enemigo.estado !== "atacar") {
             return false;
         }
@@ -132,6 +223,9 @@ function hayColision(nuevoX, nuevoY) {
 
 function colisionEntreEnemigos(enemigo, nuevoX, nuevoY) {
     return enemigos.some(function (otro) {
+                if (otro.vida <= 0) {
+                    return false;
+                }
         if (otro === enemigo) {
             return false;
         }
@@ -145,8 +239,15 @@ function colisionEntreEnemigos(enemigo, nuevoX, nuevoY) {
 
 
 function lanzarBolaNieve(enemigo) {
-    const dx = (x - enemigo.x) * (1648 / 928);
-    const dy = y - enemigo.y;
+    let dx = (x - enemigo.x) * (1648 / 928);
+    let dy = y - enemigo.y;
+
+    if (Math.hypot(dx, dy) > enemigo.radioAtaque) {
+        const angulo = Math.random() * Math.PI * 2;
+
+        dx = Math.cos(angulo);
+        dy = Math.sin(angulo);
+    }
     const distancia = Math.hypot(dx, dy);
 
     if (distancia === 0) {
@@ -207,9 +308,221 @@ function moverProyectiles() {
 }
 
 
+function patrullarEnemigo(enemigo) {
+    const dx = enemigo.destinoX - enemigo.x;
+        const dy = enemigo.destinoY - enemigo.y;
+        const distancia = Math.hypot(dx, dy);
+
+        if (distancia < 0.5) {
+            enemigo.destinoX = 15 + Math.random() * 70;
+            enemigo.destinoY = 25 + Math.random() * 57;
+        } else {
+            enemigo.x += (dx / distancia) * 0.06;
+            enemigo.y += (dy / distancia) * 0.06;
+
+            if (dx < 0) {
+                enemigo.elemento.querySelector("img").style.transform = "scaleX(-1)";
+            }
+            if (dx > 0) {
+                enemigo.elemento.querySelector("img").style.transform = "scaleX(1)";
+            }
+        }
+        enemigo.elemento.style.left = enemigo.x + "%";
+        enemigo.elemento.style.top = enemigo.y + "%";
+}
+
+
+function soltarMonedas(enemigo) {
+    if (!salaTieneMoneda || monedaSoltada) {
+        return;
+    }
+
+    monedaSoltada = true;
+
+    const moneda = document.createElement("div");
+    moneda.classList.add("moneda");
+
+    moneda.style.left = enemigo.x + "%";
+    moneda.style.top = enemigo.y + "%";
+
+    document.getElementById("mazmorra").appendChild(moneda);
+
+    monedasSuelo.push({
+        elemento: moneda,
+        x: enemigo.x,
+        y: enemigo.y
+    });
+}
+
+
+function actualizarMonedas() {
+    const indicador = document.getElementById("cantidadMonedas");
+
+    if (indicador) {
+        indicador.textContent = monedasJugador;
+    }
+}
+
+
+
+const radioAtraccion = 15;
+const velocidadAtraccion = 0.65;
+
+function atraerObjeto(objeto) {
+    const dx = (x - objeto.x) * (1648 / 928);
+    const dy = y - objeto.y;
+    const distancia = Math.hypot(dx, dy);
+
+    objeto.atrayendo = distancia <= radioAtraccion;
+
+    if (objeto.atrayendo && distancia > 2) {
+        const paso = Math.min(velocidadAtraccion, distancia);
+
+        objeto.x += (dx / distancia) * paso * (928 / 1648);
+        objeto.y += (dy / distancia) * paso;
+
+        objeto.elemento.style.left = objeto.x + "%";
+        objeto.elemento.style.top = objeto.y + "%";
+    }
+}
+
+
+
+function recogerMonedas() {
+    for (let i = monedasSuelo.length - 1; i >= 0; i--) {
+        const moneda = monedasSuelo[i];
+        atraerObjeto(moneda);
+
+        const distancia = Math.hypot(
+            (x - moneda.x) * (1648 / 928),
+            y - moneda.y
+        );
+
+        if (distancia <= 2) {
+            monedasJugador++;
+
+            moneda.elemento.remove();
+            monedasSuelo.splice(i, 1);
+
+            actualizarMonedas();
+        }
+    }
+}
+
+
+function soltarEnergia(enemigo) {
+    const cantidad = 3 + Math.floor(Math.random() * 4);
+
+    for (let i = 0; i < cantidad; i++) {
+        const orbe = document.createElement("div");
+        orbe.classList.add("orbeMana");
+
+        const posicionX = enemigo.x + (Math.random() - 0.5) * 6;
+        const posicionY = enemigo.y + (Math.random() - 0.5) * 6;
+
+        orbe.style.left = posicionX + "%";
+        orbe.style.top = posicionY + "%";
+
+        document.getElementById("mazmorra").appendChild(orbe);
+
+        energiaSuelo.push({
+            elemento: orbe,
+            x: posicionX,
+            y: posicionY
+        });
+    }
+}
+
+
+function recogerEnergia() {
+    for (let i = energiaSuelo.length - 1; i >= 0; i--) {
+        const orbe = energiaSuelo[i];
+        atraerObjeto(orbe);
+
+        const distancia = Math.hypot(
+            (x - orbe.x) * (1648 / 928),
+            y - orbe.y
+        );
+
+        if (distancia <= 2) {
+            manaJugador = Math.min(
+                manaMaximoJugador,
+                manaJugador + 15
+            );
+
+            orbe.elemento.remove();
+            energiaSuelo.splice(i, 1);
+
+            document.getElementById("mana").textContent =
+                "◆ " + manaJugador + "/" + manaMaximoJugador;
+
+            document.getElementById("mana").style.backgroundSize =
+                (manaJugador / manaMaximoJugador * 100) + "% 100%";
+        }
+    }
+}
+
 
 function moverEnemigos() {
     enemigos.forEach(function (enemigo) {
+        if (enemigo.vida > 0) {
+            const ahora = performance.now();
+
+            if (ahora < inicioCombate) {
+                patrullarEnemigo(enemigo);
+                return;
+            }
+            if (ahora < inicioCombate + 500) {
+                enemigo.elemento.classList.add("preparando");
+                return;
+            }
+            enemigo.elemento.classList.remove("preparando");
+        }
+
+        enemigo.y = Math.min(82, enemigo.y);
+            if (enemigo.vida <= 0) {
+                if (enemigo.estado === "muerto") {
+                    return;
+                }
+                enemigo.estado = "muerto";
+                soltarMonedas(enemigo);
+                soltarEnergia(enemigo);
+                enemigo.elemento.classList.remove("avisar");
+                enemigo.elemento.classList.remove("preparando");
+                enemigo.elemento.classList.remove("atacar");
+                enemigo.elemento.classList.remove("herido");
+                enemigo.elemento.classList.add("muerto");
+                const salaDeMuerte = habitacionActual;
+
+                const datosRestos = {
+                    src: "assets/effects/" + enemigo.tipo + "_muerto.png",
+                    left: enemigo.x + "%",
+                    top: enemigo.y + "%"
+                };
+
+                const restos = document.createElement("img");
+
+                restos.src = datosRestos.src;
+                restos.classList.add("restos");
+                restos.style.left = datosRestos.left;
+                restos.style.top = datosRestos.top;
+                restos.style.opacity = "0";
+
+                document.getElementById("mazmorra").appendChild(restos);
+
+                setTimeout(function () {
+                    enemigo.elemento.remove();
+
+                    if (!enPasillo && habitacionActual === salaDeMuerte) {
+                        restos.style.opacity = "1";
+                    }
+                }, 500);
+                enemigo.elemento.style.zIndex = "1";
+                return;
+            }
+                if (enemigo.vida <= 0) {
+                    return;
+                }
         const anteriorX = enemigo.x;
         const anteriorY = enemigo.y;
         const distanciaJugador = Math.hypot(
@@ -235,13 +548,47 @@ function moverEnemigos() {
         
 
         if (enemigo.estado === "atacar") {
+            if (enemigo.tipo === "arbol_navidad") {
+                if (ahora - enemigo.tiempoEstado >= 500) {
+                    enemigo.estado = "enfriamiento";
+                    enemigo.tiempoEstado = ahora;
+                    enemigo.elemento.classList.remove("atacar");
+                    return;
+                }
+                enemigo.x += enemigo.direccionAtaqueX
+                    * enemigo.velocidadEmbestida * (928 / 1648);
+
+                enemigo.y += enemigo.direccionAtaqueY
+                    * enemigo.velocidadEmbestida;
+
+                enemigo.x = Math.max(13, Math.min(87, enemigo.x));
+                enemigo.y = Math.max(23, Math.min(82, enemigo.y));
+            
+
+                enemigo.elemento.style.left = enemigo.x + "%";
+                enemigo.elemento.style.top = enemigo.y + "%";
+
+                const distanciaImpacto = Math.hypot(
+                    (x - enemigo.x) * (1648 / 928),
+                    y - enemigo.y
+                );
+
+                if (distanciaImpacto < 6 &&
+                    !enemigo.embestidaImpactada) {
+
+                    recibirDano(enemigo.danoEmbestida);
+                    enemigo.embestidaImpactada = true;
+                }
+                return;
+            }
             if (ahora - enemigo.tiempoEstado >= 300) {
                 enemigo.estado = "enfriamiento";
                 enemigo.tiempoEstado = ahora;
 
                 enemigo.elemento.classList.remove("atacar");
             } else {
-                if (enemigo.tipo === "elfo" &&
+                if ((enemigo.tipo === "elfo" ||
+                    enemigo.tipo === "mimico") &&
                     distanciaJugador <= enemigo.radioAtaque) {
                     recibirDano(1);
                 }
@@ -251,23 +598,53 @@ function moverEnemigos() {
 
 
         if (enemigo.estado === "enfriamiento") {
-            if (ahora - enemigo.tiempoEstado < enemigo.tiempoEnfriamiento) {
+            const tiempoEspera =
+                distanciaJugador <= enemigo.radioAtaque
+                    ? enemigo.tiempoEnfriamientoCerca
+                    : enemigo.tiempoEnfriamientoLejos;
+
+            if (ahora - enemigo.tiempoEstado < tiempoEspera) {
+                patrullarEnemigo(enemigo);
                 return;
             }
             enemigo.estado = "patrullar";
         }
-        if (distanciaJugador <= enemigo.radioAtaque) {
+        if (distanciaJugador <= enemigo.radioAtaque ||
+            enemigo.tipo === "muneco_nieve" ||
+            enemigo.tipo === "arbol_navidad") {
             enemigo.estado = "avisar";
             enemigo.tiempoEstado = ahora;
 
             enemigo.elemento.classList.add("avisar");
 
+            if (enemigo.tipo === "arbol_navidad") {
+                let dx = (x - enemigo.x) * (1648 / 928);
+                let dy = y - enemigo.y;
+
+                if (distanciaJugador > enemigo.radioAtaque) {
+                    const angulo = Math.random() * Math.PI * 2;
+                    dx = Math.cos(angulo);
+                    dy = Math.sin(angulo);
+                }
+                const distancia = Math.hypot(dx, dy);
+
+                if (distancia > 0) {
+                    enemigo.direccionAtaqueX = dx / distancia;
+                    enemigo.direccionAtaqueY = dy / distancia;
+                } else {
+                    enemigo.direccionAtaqueX = 0;
+                    enemigo.direccionAtaqueY = 1;
+                }
+                enemigo.embestidaImpactada = false;
+            }
             return;
         }
         if (distanciaJugador < enemigo.radioDeteccion) {
             enemigo.estado = "perseguir";
         } else {
             enemigo.estado = "patrullar";
+            patrullarEnemigo(enemigo);
+            return;
         }
 
 
@@ -302,30 +679,54 @@ function moverEnemigos() {
             return;
         }
 
-        const dx = enemigo.destinoX - enemigo.x;
-        const dy = enemigo.destinoY - enemigo.y;
-        const distancia = Math.hypot(dx, dy);
-
-        if (distancia < 0.5) {
-            enemigo.destinoX = enemigo.origenX +
-                (Math.random() * 2 - 1) * enemigo.radioPatrulla;
-
-            enemigo.destinoY = enemigo.origenY +
-                (Math.random() * 2 - 1) * enemigo.radioPatrulla;
-        } else {
-            enemigo.x += (dx / distancia) * 0.08;
-            enemigo.y += (dy / distancia) * 0.08;
-
-            if (dx < 0) {
-                enemigo.elemento.querySelector("img").style.transform = "scaleX(-1)";
-            }
-            if (dx > 0) {
-                enemigo.elemento.querySelector("img").style.transform = "scaleX(1)";
-            }
-        }
-        enemigo.elemento.style.left = enemigo.x + "%";
-        enemigo.elemento.style.top = enemigo.y + "%";
+        
     });
+}
+
+
+function comprobarOleadas() {
+    if (salaInicial || enPasillo || esperandoOleada ||
+        salaCompletada || vidaJugador <= 0 ||
+        oleadaActual === 0) {
+        return;
+    }
+
+    const todosMuertos = enemigos.every(
+        enemigo => enemigo.vida <= 0
+    );
+
+    if (!todosMuertos) {
+        return;
+    }
+
+    if (oleadaActual < totalOleadas) {
+        esperandoOleada = true;
+
+    setTimeout(function () {
+        if (vidaJugador <= 0) return;
+
+        generarEnemigos();
+        inicioCombate = performance.now() + 2000;
+        esperandoOleada = false;
+        }, 2000);
+
+
+    } else {
+        salaCompletada = true;
+        habitacionActual.completada = true;
+
+        proyectiles.forEach(p => p.elemento.remove());
+        proyectiles.length = 0;
+
+        actualizarPuertas();
+        actualizarMapa();
+        restaurarObjetosSala();
+        //actualizarPortal();
+
+        document.getElementById("numeroSala").textContent =
+            "Nivel " + nivelActual + "-" +
+            subnivelActual + " | Sala completada";
+    }
 }
 
 
@@ -353,6 +754,351 @@ function recuperarEscudo() {
     }
 }
 
+
+function crearHabitacion(id, x, y, tipo) {
+    return {
+        id: id,
+        x: x,
+        y: y,
+        tipo: tipo,
+        visitada: false,
+        completada: false,
+        salidas: {},
+        restosGuardados: [],
+        monedasGuardadas: [],
+        energiaGuardada: []
+    };
+}
+function buscarHabitacion(x, y) {
+    return habitaciones.find(
+        habitacion => habitacion.x === x &&
+                      habitacion.y === y
+    );
+}
+function direccionOpuesta(direccion) {
+    const opuestas = {
+        arriba: "abajo",
+        abajo: "arriba",
+        izquierda: "derecha",
+        derecha: "izquierda"
+    };
+
+    return opuestas[direccion];
+}
+
+
+function esNivelBoss() {
+    return subnivelActual === 5;
+}
+
+
+
+function generarMapa() {
+    habitaciones = [];
+    maximoHabitaciones = 5 + Math.floor(Math.random() * 3);
+
+    const inicial = crearHabitacion(0, 0, 0, "inicio");
+
+    inicial.visitada = true;
+    inicial.completada = true;
+
+    habitaciones.push(inicial);
+
+    for (let id = 1; id <= maximoHabitaciones; id++) {
+        const opciones = [];
+
+        habitaciones.forEach(origen => {
+            const limite = origen.id === 0 ? 1 : 3;
+
+            if (Object.keys(origen.salidas).length >= limite) {
+                return;
+            }
+
+            direcciones.forEach(direccion => {
+                if (origen.id === 0 && direccion !== "arriba") {
+                    return;
+                }
+
+                const movimiento = movimientosMapa[direccion];
+
+                const nuevoX = origen.x + movimiento.x;
+                const nuevoY = origen.y + movimiento.y;
+
+                if (!buscarHabitacion(nuevoX, nuevoY)) {
+                    opciones.push({
+                        origen,
+                        direccion,
+                        x: nuevoX,
+                        y: nuevoY
+                    });
+                }
+            });
+        });
+
+        const opcion = opciones[
+            Math.floor(Math.random() * opciones.length)
+        ];
+
+        const nueva = crearHabitacion(
+            id,
+            opcion.x,
+            opcion.y,
+            id === maximoHabitaciones ? "portal" : "combate"
+        );
+        if (nueva.tipo === "portal") {
+            nueva.completada = true;
+        }
+
+        opcion.origen.salidas[opcion.direccion] = nueva.id;
+
+        nueva.salidas[direccionOpuesta(opcion.direccion)] =
+            opcion.origen.id;
+
+        habitaciones.push(nueva);
+    }
+
+    habitacionActual = inicial;
+}
+
+
+function actualizarMapa() {
+    const mapa = document.getElementById("mapa");
+
+    const portalDesbloqueado = habitaciones.every(
+        h => h.tipo !== "combate" || h.completada
+    );
+
+    const visibles = habitaciones.filter(h => {
+        if (h.tipo === "portal") {
+            return portalDesbloqueado;
+        }
+
+        return h.visitada ||
+            habitaciones.some(otra =>
+                otra.visitada &&
+                otra.completada &&
+                Object.values(otra.salidas).includes(h.id)
+            );
+    });
+
+    let contenido = "";
+
+    function posicion(h) {
+        return {
+            x: 120 + h.x * 32,
+            y: 120 + h.y * 32
+        };
+    }
+
+    visibles.forEach(h => {
+        const a = posicion(h);
+
+        Object.values(h.salidas).forEach(id => {
+            const otra = visibles.find(s => s.id === id);
+
+            if (!otra || h.id >= otra.id) return;
+            if (!h.completada && !otra.completada) return;
+
+            const b = posicion(otra);
+
+            contenido += `
+                <line x1="${a.x}" y1="${a.y}"
+                      x2="${b.x}" y2="${b.y}"
+                      stroke="#92949c"
+                      stroke-width="7"/>
+            `;
+        });
+    });
+
+    visibles.forEach(h => {
+        const p = posicion(h);
+
+        contenido += `
+            <rect x="${p.x - 11}"
+                  y="${p.y - 11}"
+                  width="22" height="22"
+                  fill="${h.visitada ? "#a6a8ad" : "#51465d"}"/>
+        `;
+
+        if (h.tipo === "inicio") {
+            contenido += `
+                <path d="M${p.x - 8} ${p.y}
+                         l8 -8 l8 8 v8
+                         h-5 v-6 h-6 v6 h-5 Z"
+                      fill="#45e86c"/>
+            `;
+        }
+
+        if (h.tipo === "portal" && portalDesbloqueado) {
+            contenido += `
+                <ellipse cx="${p.x}" cy="${p.y}"
+                         rx="6" ry="9"
+                         fill="#326eb8"
+                         stroke="#83c7ff"
+                         stroke-width="3"/>
+            `;
+        }
+
+        if (h.id === habitacionActual.id) {
+            contenido += `
+                <path d="
+                    M${p.x - 15} ${p.y - 8} v-7 h7
+                    M${p.x + 8} ${p.y - 15} h7 v7
+                    M${p.x - 15} ${p.y + 8} v7 h7
+                    M${p.x + 8} ${p.y + 15} h7 v-7"
+                    fill="none"
+                    stroke="white"
+                    stroke-width="2.5"/>
+            `;
+        }
+    });
+
+    const xs = visibles.map(h => posicion(h).x);
+    const ys = visibles.map(h => posicion(h).y);
+
+    const ancho = Math.max(240, Math.max(...xs) - Math.min(...xs) + 40);
+    const alto = Math.max(240, Math.max(...ys) - Math.min(...ys) + 40);
+
+    const centroX = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const centroY = (Math.min(...ys) + Math.max(...ys)) / 2;
+
+    mapa.innerHTML = `
+        <svg viewBox="${centroX - ancho / 2}
+                      ${centroY - alto / 2}
+                      ${ancho} ${alto}">
+            ${contenido}
+        </svg>
+    `;
+}
+
+
+
+function salidaAbierta(direccion) {
+    const idDestino = habitacionActual.salidas[direccion];
+
+    if (!habitacionActual.completada ||
+        idDestino === undefined) {
+        return false;
+    }
+
+    const destino = habitaciones.find(
+        h => h.id === idDestino
+    );
+
+    if (destino.tipo === "portal") {
+        return habitaciones.every(h =>
+            h.tipo !== "combate" || h.completada
+        );
+    }
+
+    return true;
+}
+
+
+
+function actualizarPuertas() {
+    document.getElementById("salidaArriba").style.display =
+        salidaAbierta("arriba") ? "block" : "none";
+
+    document.getElementById("cierreAbajo").style.display =
+        salidaAbierta("abajo") ? "none" : "block";
+
+    document.getElementById("cierreIzquierda").style.display =
+        salidaAbierta("izquierda") ? "none" : "block";
+
+    document.getElementById("cierreDerecha").style.display =
+        salidaAbierta("derecha") ? "none" : "block";
+}
+
+
+
+function guardarObjetosSala() {
+    habitacionActual.restosGuardados = Array.from(
+        document.querySelectorAll(".restos")
+    ).map(resto => ({
+        src: resto.getAttribute("src"),
+        left: resto.style.left,
+        top: resto.style.top
+    }));
+
+    habitacionActual.monedasGuardadas =
+        monedasSuelo.map(moneda => ({
+            x: moneda.x,
+            y: moneda.y
+        }));
+
+    habitacionActual.energiaGuardada =
+        energiaSuelo.map(orbe => ({
+            x: orbe.x,
+            y: orbe.y
+        }));
+}
+
+
+function restaurarObjetosSala() {
+    const sala = document.getElementById("mazmorra");
+
+    habitacionActual.restosGuardados.forEach(datos => {
+        const resto = document.createElement("img");
+
+        resto.src = datos.src;
+        resto.classList.add("restos");
+        resto.style.left = datos.left;
+        resto.style.top = datos.top;
+
+        sala.appendChild(resto);
+    });
+
+    habitacionActual.monedasGuardadas.forEach(datos => {
+        const moneda = document.createElement("div");
+
+        moneda.classList.add("moneda");
+        moneda.style.left = datos.x + "%";
+        moneda.style.top = datos.y + "%";
+
+        sala.appendChild(moneda);
+
+        monedasSuelo.push({
+            elemento: moneda,
+            x: datos.x,
+            y: datos.y
+        });
+    });
+
+    habitacionActual.energiaGuardada.forEach(datos => {
+        const orbe = document.createElement("div");
+
+        orbe.classList.add("orbeMana");
+        orbe.style.left = datos.x + "%";
+        orbe.style.top = datos.y + "%";
+
+        sala.appendChild(orbe);
+
+        energiaSuelo.push({
+            elemento: orbe,
+            x: datos.x,
+            y: datos.y
+        });
+    });
+}
+
+
+function limpiarSala() {
+    monedasSuelo.forEach(moneda => moneda.elemento.remove());
+    energiaSuelo.forEach(orbe => orbe.elemento.remove());
+    proyectiles.forEach(p => p.elemento.remove());
+    enemigos.forEach(enemigo => enemigo.elemento.remove());
+
+    document.querySelectorAll(".restos, .moneda, .orbeMana, .bolaNieve")
+        .forEach(elemento => elemento.remove());
+
+    enemigos.length = 0;
+    proyectiles.length = 0;
+    monedasSuelo.length = 0;
+    energiaSuelo.length = 0;
+
+    contenedorEnemigos.innerHTML = "";
+}
 
 
 function moverJugador() {
@@ -383,8 +1129,280 @@ function moverJugador() {
         jugador.style.transform = "translate(-50%, -50%) scaleX(1)";
     }
 
-    x = Math.max(13, Math.min(87, x));
-    y = Math.max(23, Math.min(87, y));
+    
+    if (salaInicial) {
+        x = Math.max(37, Math.min(57, x));
+        y = Math.max(15, Math.min(76, y));
+
+        if (y < 27) {
+            x = Math.max(47, Math.min(53, x));
+        }
+
+        if (y <= 15) {
+            salaInicial = false;
+            enPasillo = true;
+            direccionPasillo = "arriba";
+
+            document.getElementById("mazmorra")
+                .classList.add("pasillo");
+                document.getElementById("mazmorra").style.backgroundImage =
+                    'url("assets/maps/pasillo_vertical.png")';
+
+            document.getElementById("numeroSala")
+                .textContent = "Pasillo";
+
+            x = 50;
+            y = 65;
+        }
+
+    } else if (enPasillo) {
+        const regresar =
+            (direccionPasillo === "arriba" && y >= 67) ||
+            (direccionPasillo === "abajo" && y <= 32) ||
+            (direccionPasillo === "derecha" && x <= 32) ||
+            (direccionPasillo === "izquierda" && x >= 68);
+
+        if (regresar) {
+            limpiarSala();
+
+            enPasillo = false;
+            salaInicial = habitacionActual.tipo === "inicio";
+            salaCompletada = habitacionActual.completada;
+
+            const sala = document.getElementById("mazmorra");
+
+            sala.classList.remove("pasillo", "horizontal");
+
+            sala.style.backgroundImage =
+                'url("assets/backgrounds/mazmorra.png")';
+
+            if (direccionPasillo === "arriba") {
+                x = 50;
+                y = 30;
+            } else if (direccionPasillo === "abajo") {
+                x = 50;
+                y = 73;
+            } else if (direccionPasillo === "derecha") {
+                x = 82;
+                y = 50;
+            } else {
+                x = 18;
+                y = 50;
+            }
+
+            actualizarPuertas();
+            actualizarMapa();
+
+            document.getElementById("numeroSala").textContent =
+                salaInicial
+                    ? "Sala inicial"
+                    : "Nivel " + nivelActual + "-" +
+                    subnivelActual + " | Sala completada";
+
+            jugador.style.left = x + "%";
+            jugador.style.top = y + "%";
+
+            requestAnimationFrame(moverJugador);
+            return;
+        }
+
+        if (direccionPasillo === "arriba" ||
+            direccionPasillo === "abajo") {
+
+            x = Math.max(49, Math.min(51, x));
+            y = Math.max(32, Math.min(67, y));
+
+        } else {
+
+            x = Math.max(32, Math.min(68, x));
+            y = Math.max(48, Math.min(50, y));
+        }
+
+        if (
+            (direccionPasillo === "arriba" && y <= 32) ||
+            (direccionPasillo === "abajo" && y >= 67) ||
+            (direccionPasillo === "derecha" && x >= 68) ||
+            (direccionPasillo === "izquierda" && x <= 32)
+        ) {
+                
+            limpiarSala();
+            enPasillo = false;
+
+            document.getElementById("mazmorra")
+                .classList.remove("pasillo", "horizontal");
+                document.getElementById("mazmorra").style.backgroundImage =
+                    'url("assets/backgrounds/mazmorra.png")';
+
+            document.getElementById("salidaArriba")
+                .style.display = "none";
+
+            document.getElementById("cierreAbajo")
+                .style.display = "block";
+
+            document.getElementById("cierreIzquierda")
+                .style.display = "block";
+
+            document.getElementById("cierreDerecha")
+                .style.display = "block";
+
+            document.getElementById("numeroSala")
+                .textContent = "Sala 1-1";
+
+            if (direccionPasillo === "arriba") {
+                x = 50;
+                y = 73;
+            } else if (direccionPasillo === "abajo") {
+                x = 50;
+                y = 30;
+            } else if (direccionPasillo === "derecha") {
+                x = 18;
+                y = 50;
+            } else if (direccionPasillo === "izquierda") {
+                x = 82;
+                y = 50;
+            }
+
+            const idDestino =
+                habitacionActual.salidas[direccionPasillo];
+
+            habitacionActual = habitaciones.find(
+                h => h.id === idDestino
+            );
+
+            habitacionActual.visitada = true;
+
+            numeroHabitacion = habitacionActual.id;
+            salaInicial = false;
+            salaCompletada = habitacionActual.completada;
+
+            oleadaActual = 0;
+            esperandoOleada = false;
+
+            totalOleadas = 1 + Math.floor(Math.random() * 2);
+            salaTieneMoneda = Math.random() < 0.5;
+            monedaSoltada = false;
+
+            actualizarPuertas();
+            actualizarMapa();
+            restaurarObjetosSala();
+
+            salaInicial = habitacionActual.tipo === "inicio";
+
+            if (habitacionActual.tipo === "portal") {
+                inicioCombate = Infinity;
+                salaCompletada = true;
+
+                document.getElementById("numeroSala").textContent =
+                    "Nivel " + nivelActual + "-" +
+                    subnivelActual + " | Portal";
+
+            } else if (!habitacionActual.completada) {
+                generarEnemigos();
+                inicioCombate = performance.now() + 2000;
+            } else {
+                inicioCombate = Infinity;
+
+                document.getElementById("numeroSala").textContent =
+                    salaInicial
+                        ? "Sala inicial"
+                        : "Nivel " + nivelActual + "-" +
+                        subnivelActual + " | Sala completada";
+            }
+        }
+
+    } else {
+        let minX = 13;
+        let maxX = 87;
+        let minY = 23;
+        let maxY = 82;
+            if (salaCompletada) {
+                if (
+                    (salidaAbierta("izquierda") && anteriorX < 13) ||
+                    (salidaAbierta("derecha") && anteriorX > 87)
+                ) {
+                    y = Math.max(50, Math.min(58, y));
+                }
+
+                if (salidaAbierta("arriba") && x >= 47 && x <= 53) {
+                    minY = 15;
+                }
+
+                if (salidaAbierta("abajo") && x >= 47 && x <= 53) {
+                    maxY = 94;
+                }
+
+                if (salidaAbierta("izquierda") && y >= 50 && y <= 58) {
+                    minX = 5;
+                }
+
+                if (salidaAbierta("derecha") && y >= 50 && y <= 58) {
+                    maxX = 95;
+                }
+            }
+
+            x = Math.max(minX, Math.min(maxX, x));
+            y = Math.max(minY, Math.min(maxY, y));
+
+            if (salaCompletada && (
+                (salidaAbierta("arriba") && y <= 15) ||
+                (salidaAbierta("abajo") && y >= 94) ||
+                (salidaAbierta("izquierda") && x <= 5) ||
+                (salidaAbierta("derecha") && x >= 95)
+            )) {
+
+            direccionPasillo = direcciones.find(direccion =>
+                salidaAbierta(direccion) && (
+                    (direccion === "arriba" && y <= 15) ||
+                    (direccion === "abajo" && y >= 94) ||
+                    (direccion === "izquierda" && x <= 5) ||
+                    (direccion === "derecha" && x >= 95)
+                )
+            );
+            guardarObjetosSala();
+
+            enPasillo = true;
+            inicioCombate = Infinity;
+
+            limpiarSala();
+
+            document.getElementById("mazmorra")
+                .classList.add("pasillo");
+
+            if (direccionPasillo === "izquierda" ||
+                direccionPasillo === "derecha") {
+
+                document.getElementById("mazmorra")
+                    .classList.add("horizontal");
+
+                document.getElementById("mazmorra").style.backgroundImage =
+                    'url("assets/maps/pasillo_horizontal.png")';
+
+            } else {
+                document.getElementById("mazmorra")
+                    .classList.remove("horizontal");
+
+                document.getElementById("mazmorra").style.backgroundImage =
+                    'url("assets/maps/pasillo_vertical.png")';
+            }
+
+            document.getElementById("numeroSala")
+                .textContent = "Pasillo";
+
+            if (direccionPasillo === "arriba") {
+                x = 50;
+                y = 65;
+            } else if (direccionPasillo === "abajo") {
+                x = 50;
+                y = 35;
+            } else if (direccionPasillo === "derecha") {
+                x = 33;
+                y = 50;
+            } else if (direccionPasillo === "izquierda") {
+                x = 67;
+                y = 50;
+            }
+        }
+    }
     
     if (!hayColision(anteriorX, anteriorY)) {
         if (hayColision(x, anteriorY)) {
@@ -403,11 +1421,19 @@ function moverJugador() {
     });
     jugador.style.zIndex = 2;
     moverEnemigos();
+    comprobarOleadas();
     moverProyectiles();
     recuperarEscudo();
+    recogerMonedas();
+    recogerEnergia();
     requestAnimationFrame(moverJugador);
     }
-moverJugador();
+    generarMapa();
+    actualizarPuertas();
+    actualizarMonedas();
+    actualizarMapa();
+
+    moverJugador();
 
 
 const ataque = document.getElementById("ataque");
@@ -437,7 +1463,7 @@ document.addEventListener("mousedown", function (event) {
             ratonY - jugadorY,
             ratonX - jugadorX
         );
-        const distanciaAtaque = rect.height * 0.085;
+        const distanciaAtaque = rect.height * 0.10;
 
         ataque.style.left =
             jugadorX + Math.cos(angulo) * distanciaAtaque + "px";
@@ -445,6 +1471,32 @@ document.addEventListener("mousedown", function (event) {
         ataque.style.top =
             jugadorY + Math.sin(angulo) * distanciaAtaque + "px";
 
+
+            enemigos.forEach(function (enemigo) {
+                if (enemigo.vida <= 0) {
+                    return;
+                }
+
+                const dx = (enemigo.x - x) * (1648 / 928);
+                const dy = enemigo.y - y;
+                const distancia = Math.hypot(dx, dy);
+
+                const anguloEnemigo = Math.atan2(dy, dx);
+                const diferencia = Math.acos(
+                    Math.cos(anguloEnemigo - angulo)
+                );
+
+                if (distancia <= radioAtaqueJugador &&
+                    diferencia <= Math.PI / 2) {
+                    enemigo.vida = Math.max(0, enemigo.vida - danoJugador);
+                    enemigo.elemento.classList.add("herido");
+                    const porcentajeVida =
+                        (enemigo.vida / enemigo.vidaMaxima) * 100;
+
+                    enemigo.elemento.querySelector(".vidaActual")
+                        .style.width = porcentajeVida + "%";
+                }
+            });
         ataque.classList.add("activo");
 
         setTimeout(function () {
