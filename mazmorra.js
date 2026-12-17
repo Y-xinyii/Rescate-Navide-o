@@ -32,6 +32,17 @@ const monedasSuelo = [];
 let manaJugador = 250;
 let manaMaximoJugador = 250;
 const energiaSuelo = [];
+let armaActual = null;
+let ratonPulsado = false;
+let ratonX = 0;
+let ratonY = 0;
+
+let ultimoDanoLaser = -Infinity;
+
+const danoLaser = 3;
+const intervaloLaser = 200;
+const costeLaser = 1;
+const maxRebotesLaser = 3;
 
 let salaTieneMoneda = Math.random() < 0.5;
 let monedaSoltada = false;
@@ -157,12 +168,38 @@ function generarEnemigos() {
 
 const teclas = {};
 
+const teclasMovimiento = [
+    "w", "a", "s", "d",
+    "arrowup", "arrowdown",
+    "arrowleft", "arrowright"
+];
+
 document.addEventListener("keydown", function (event) {
-    teclas[event.key.toLowerCase()] = true;
+    const tecla = event.key.toLowerCase();
+        if (tecla === "e" && !event.repeat) {
+        abrirCofre();
+    }
+
+    if (teclasMovimiento.includes(tecla)) {
+        event.preventDefault();
+        teclas[tecla] = true;
+    }
 });
 
 document.addEventListener("keyup", function (event) {
     teclas[event.key.toLowerCase()] = false;
+});
+
+function limpiarTeclas() {
+    Object.keys(teclas).forEach(tecla => {
+        teclas[tecla] = false;
+    });
+}
+
+window.addEventListener("blur", limpiarTeclas);
+
+document.addEventListener("visibilitychange", function () {
+    limpiarTeclas();
 });
 
 
@@ -714,13 +751,13 @@ function comprobarOleadas() {
     } else {
         salaCompletada = true;
         habitacionActual.completada = true;
+        generarCofre();
 
         proyectiles.forEach(p => p.elemento.remove());
         proyectiles.length = 0;
 
         actualizarPuertas();
         actualizarMapa();
-        restaurarObjetosSala();
         //actualizarPortal();
 
         document.getElementById("numeroSala").textContent =
@@ -728,6 +765,449 @@ function comprobarOleadas() {
             subnivelActual + " | Sala completada";
     }
 }
+
+
+
+function generarCofre() {
+    if (habitacionActual.tipo !== "combate" ||
+        habitacionActual.cofreGenerado) {
+        return;
+    }
+
+    habitacionActual.cofreGenerado = true;
+
+    
+    habitacionActual.cofre = {
+        x: 25 + Math.random() * 50,
+        y: 32 + Math.random() * 40,
+        abierto: false
+    };
+
+    mostrarCofre(true);
+}
+
+function mostrarCofre(animar = false) {
+    const datos = habitacionActual.cofre;
+
+    if (!datos || enPasillo) {
+        return;
+    }
+
+    if (document.querySelector(".cofre")) {
+        return;
+    }
+
+    const cofre = document.createElement("img");
+
+    cofre.src = datos.abierto
+        ? "assets/items/cofre_abierto.png"
+        : "assets/items/cofre.png";
+    cofre.classList.add("cofre");
+    if (animar) {
+        cofre.classList.add("nuevo");
+    }
+
+    cofre.style.left = datos.x + "%";
+    cofre.style.top = datos.y + "%";
+
+    document.getElementById("mazmorra").appendChild(cofre);
+}
+
+
+
+function abrirCofre() {
+    if (enPasillo || vidaJugador <= 0) {
+        return;
+    }
+
+    const cofre = habitacionActual.cofre;
+
+    if (!cofre || cofre.abierto) {
+        return;
+    }
+
+    const distancia = Math.hypot(
+        (x - cofre.x) * (1648 / 928),
+        y - cofre.y
+    );
+
+    if (distancia > 12) {
+        return;
+    }
+
+    const imagenCofre = document.querySelector(".cofre");
+
+    if (!imagenCofre) {
+        return;
+    }
+
+    cofre.abierto = true;
+
+    imagenCofre.src = "assets/items/cofre_abierto.png";
+
+    const azar = Math.random();
+    let tipo;
+
+    if (azar < 0.40) {
+        tipo = "unicornio";
+    } else if (azar < 0.60) {
+        tipo = "pocion_vida";
+    } else if (azar < 0.80) {
+        tipo = "pocion_mana";
+    } else {
+        tipo = "mejora";
+    }
+
+    const objeto = {
+        tipo: tipo,
+        x: cofre.x,
+        y: cofre.y + 8
+    };
+
+    habitacionActual.objetosGuardados.push(objeto);
+
+    mostrarObjeto(objeto);
+}
+
+function mostrarObjeto(objeto) {
+    const imagen = document.createElement("img");
+
+    imagen.src = objeto.tipo === "unicornio"
+        ? "assets/weapons/unicornio.png"
+        : "assets/items/" + objeto.tipo + ".png";
+    imagen.classList.add("objetoSuelo");
+    imagen.style.zIndex = "6";
+
+    imagen.onerror = function () {
+        console.error("Error al cargar:", imagen.src);
+    };
+
+    imagen.style.left = objeto.x + "%";
+    imagen.style.top = objeto.y + "%";
+
+    objeto.elemento = imagen;
+
+    document.getElementById("mazmorra").appendChild(imagen);
+}
+
+
+
+function usarObjeto(tipo) {
+    if (tipo === "unicornio") {
+        armaActual = "unicornio";
+        return;
+    }
+    if (tipo === "pocion_vida") {
+        vidaJugador = Math.min(
+            vidaMaximaJugador,
+            vidaJugador + 3
+        );
+    } else if (tipo === "pocion_mana") {
+        manaJugador = Math.min(
+            manaMaximoJugador,
+            manaJugador + 150
+        );
+    } else if (tipo === "mejora") {
+        if (Math.random() < 0.5) {
+            vidaMaximaJugador += 3;
+            vidaJugador += 3;
+        } else {
+            manaMaximoJugador += 200;
+            manaJugador += 200;
+        }
+    }
+
+    document.getElementById("vida").textContent =
+        "♥ " + vidaJugador + "/" + vidaMaximaJugador;
+
+    document.getElementById("vida").style.backgroundSize =
+        (vidaJugador / vidaMaximaJugador * 100) + "% 100%";
+
+    document.getElementById("mana").textContent =
+        "◆ " + manaJugador + "/" + manaMaximoJugador;
+
+    document.getElementById("mana").style.backgroundSize =
+        (manaJugador / manaMaximoJugador * 100) + "% 100%";
+}
+
+
+
+function recogerObjetos() {
+    if (enPasillo || vidaJugador <= 0) {
+        return;
+    }
+
+    const objetos = habitacionActual.objetosGuardados;
+
+    for (let i = objetos.length - 1; i >= 0; i--) {
+        const objeto = objetos[i];
+
+        const distancia = Math.hypot(
+            (x - objeto.x) * (1648 / 928),
+            y - objeto.y
+        );
+
+        if (distancia <= 4) {
+            usarObjeto(objeto.tipo);
+
+            objeto.elemento?.remove();
+            objetos.splice(i, 1);
+        }
+    }
+}
+
+
+
+function calcularRebotesLaser(origenX, origenY, dx, dy) {
+    const minX = 13;
+    const maxX = 87;
+    const minY = 23;
+    const maxY = 82;
+
+    const segmentos = [];
+
+    for (let i = 0; i <= maxRebotesLaser; i++) {
+        const tx = dx > 0
+            ? (maxX - origenX) / dx
+            : dx < 0
+                ? (minX - origenX) / dx
+                : Infinity;
+
+        const ty = dy > 0
+            ? (maxY - origenY) / dy
+            : dy < 0
+                ? (minY - origenY) / dy
+                : Infinity;
+
+        const distancia = Math.min(tx, ty);
+
+        if (!Number.isFinite(distancia)) {
+            break;
+        }
+
+        const finalX = origenX + dx * distancia;
+        const finalY = origenY + dy * distancia;
+
+        segmentos.push({
+            x1: origenX,
+            y1: origenY,
+            x2: finalX,
+            y2: finalY
+        });
+
+        if (Math.abs(tx - distancia) < 0.0001) {
+            dx = -dx;
+        }
+
+        if (Math.abs(ty - distancia) < 0.0001) {
+            dy = -dy;
+        }
+
+        origenX = finalX;
+        origenY = finalY;
+    }
+
+    return segmentos;
+}
+const coloresLaser = [
+    "#ff3030",
+    "#ff932b",
+    "#ffff36",
+    "#45ef48",
+    "#38e5ff",
+    "#376aff",
+    "#ba46ff"
+];
+
+
+
+function mostrarArmaJugador() {
+    let arma = document.getElementById("armaJugador");
+
+    if (armaActual !== "unicornio" || vidaJugador <= 0) {
+        arma?.remove();
+        return;
+    }
+
+    if (!arma) {
+        arma = document.createElement("img");
+        arma.id = "armaJugador";
+        arma.src = "assets/weapons/unicornio.png";
+
+        document.getElementById("mazmorra").appendChild(arma);
+    }
+
+    const rect = document.getElementById("mazmorra")
+        .getBoundingClientRect();
+
+    const angulo = Math.atan2(
+        ratonY - rect.top - y * rect.height / 100,
+        ratonX - rect.left - x * rect.width / 100
+    );
+
+    arma.style.left = (x + Math.cos(angulo) * 3) + "%";
+    arma.style.top = (y + Math.sin(angulo) * 5) + "%";
+
+    arma.style.transform =
+        "translate(-50%, -50%) rotate(" + angulo + "rad)";
+}
+
+
+function dibujarLaser(segmentos) {
+    let laser = document.getElementById("laserArcoiris");
+
+    if (!laser) {
+        laser = document.createElementNS(
+            "http://www.w3.org/2000/svg", "svg"
+        );
+
+        laser.id = "laserArcoiris";
+        laser.setAttribute("viewBox", "0 0 1648 928");
+
+        document.getElementById("mazmorra").appendChild(laser);
+    }
+
+    let contenido = "";
+
+    segmentos.forEach(segmento => {
+        const x1 = segmento.x1 * 16.48;
+        const y1 = segmento.y1 * 9.28;
+        const x2 = segmento.x2 * 16.48;
+        const y2 = segmento.y2 * 9.28;
+
+        const angulo = Math.atan2(y2 - y1, x2 - x1);
+
+        coloresLaser.forEach((color, i) => {
+            const desplazamiento = (i - 3) * 6;
+
+            const ox = -Math.sin(angulo) * desplazamiento;
+            const oy = Math.cos(angulo) * desplazamiento;
+
+            contenido += `
+                <line
+                    x1="${x1 + ox}"
+                    y1="${y1 + oy}"
+                    x2="${x2 + ox}"
+                    y2="${y2 + oy}"
+                    stroke="${color}"
+                    stroke-width="8"
+                    stroke-linecap="round"
+                />
+            `;
+        });
+    });
+
+    laser.innerHTML = contenido;
+}
+
+
+function distanciaAlLaser(enemigo, segmento) {
+    const px = enemigo.x * 16.48;
+    const py = enemigo.y * 9.28;
+
+    const ax = segmento.x1 * 16.48;
+    const ay = segmento.y1 * 9.28;
+
+    const bx = segmento.x2 * 16.48;
+    const by = segmento.y2 * 9.28;
+
+    const dx = bx - ax;
+    const dy = by - ay;
+
+    const longitud = dx * dx + dy * dy;
+
+    if (longitud === 0) {
+        return Math.hypot(px - ax, py - ay);
+    }
+
+    const t = Math.max(0, Math.min(1,
+        ((px - ax) * dx + (py - ay) * dy) / longitud
+    ));
+
+    return Math.hypot(
+        px - (ax + t * dx),
+        py - (ay + t * dy)
+    );
+}
+
+
+
+function actualizarLaser() {
+    if (
+        armaActual !== "unicornio" ||
+        !ratonPulsado ||
+        manaJugador <= 0 ||
+        vidaJugador <= 0 ||
+        enPasillo ||
+        salaInicial
+    ) {
+        document.getElementById("laserArcoiris")?.remove();
+        return;
+    }
+
+    const rect = document.getElementById("mazmorra")
+        .getBoundingClientRect();
+
+    const angulo = Math.atan2(
+        ratonY - rect.top - y * rect.height / 100,
+        ratonX - rect.left - x * rect.width / 100
+    );
+
+    const dx = Math.cos(angulo) * (928 / 1648);
+    const dy = Math.sin(angulo);
+
+    const origenX = Math.max(13, Math.min(87, x + dx * 9));
+    const origenY = Math.max(23, Math.min(82, y + dy * 9));
+
+    const segmentos = calcularRebotesLaser(
+        origenX,
+        origenY,
+        dx,
+        dy
+    );
+
+    dibujarLaser(segmentos);
+
+    const ahora = performance.now();
+
+    if (ahora - ultimoDanoLaser < intervaloLaser) {
+        return;
+    }
+
+    ultimoDanoLaser = ahora;
+
+    manaJugador = Math.max(0, manaJugador - costeLaser);
+
+    document.getElementById("mana").textContent =
+        "◆ " + manaJugador + "/" + manaMaximoJugador;
+
+    document.getElementById("mana").style.backgroundSize =
+        (manaJugador / manaMaximoJugador * 100) + "% 100%";
+
+    enemigos.forEach(enemigo => {
+        if (enemigo.vida <= 0) {
+            return;
+        }
+
+        const impacto = segmentos.some(segmento =>
+            distanciaAlLaser(enemigo, segmento) <= 35
+        );
+
+        if (impacto) {
+            enemigo.vida = Math.max(
+                0,
+                enemigo.vida - danoLaser
+            );
+
+            enemigo.elemento.classList.add("herido");
+
+            enemigo.elemento.querySelector(".vidaActual")
+                .style.width =
+                (enemigo.vida / enemigo.vidaMaxima * 100) + "%";
+        }
+    });
+}
+
 
 
 function recuperarEscudo() {
@@ -766,7 +1246,10 @@ function crearHabitacion(id, x, y, tipo) {
         salidas: {},
         restosGuardados: [],
         monedasGuardadas: [],
-        energiaGuardada: []
+        energiaGuardada: [],
+        cofreGenerado: false,
+        cofre: null,
+        objetosGuardados: []
     };
 }
 function buscarHabitacion(x, y) {
@@ -1037,6 +1520,13 @@ function guardarObjetosSala() {
 
 function restaurarObjetosSala() {
     const sala = document.getElementById("mazmorra");
+    mostrarCofre();
+
+    habitacionActual.objetosGuardados.forEach(objeto => {
+        if (!objeto.elemento?.isConnected) {
+            mostrarObjeto(objeto);
+        }
+    });
 
     habitacionActual.restosGuardados.forEach(datos => {
         const resto = document.createElement("img");
@@ -1084,6 +1574,8 @@ function restaurarObjetosSala() {
 
 
 function limpiarSala() {
+    document.querySelectorAll(".cofre, .objetoSuelo")
+        .forEach(elemento => elemento.remove());
     monedasSuelo.forEach(moneda => moneda.elemento.remove());
     energiaSuelo.forEach(orbe => orbe.elemento.remove());
     proyectiles.forEach(p => p.elemento.remove());
@@ -1103,6 +1595,11 @@ function limpiarSala() {
 
 function moverJugador() {
     if (vidaJugador <= 0) {
+        document.getElementById("laserArcoiris")?.remove();
+        document.getElementById("armaJugador")?.remove();
+
+        ratonPulsado = false;
+
         jugador.classList.remove("herido");
         jugador.classList.add("muerto");
         return;
@@ -1192,6 +1689,7 @@ function moverJugador() {
 
             actualizarPuertas();
             actualizarMapa();
+            restaurarObjetosSala();
 
             document.getElementById("numeroSala").textContent =
                 salaInicial
@@ -1426,6 +1924,9 @@ function moverJugador() {
     recuperarEscudo();
     recogerMonedas();
     recogerEnergia();
+    recogerObjetos();
+    mostrarArmaJugador();
+    actualizarLaser();
     requestAnimationFrame(moverJugador);
     }
     generarMapa();
@@ -1437,8 +1938,38 @@ function moverJugador() {
 
 
 const ataque = document.getElementById("ataque");
+document.addEventListener("mousemove", function (event) {
+    ratonX = event.clientX;
+    ratonY = event.clientY;
+});
 
 document.addEventListener("mousedown", function (event) {
+    if (event.button === 0) {
+        ratonPulsado = true;
+        ratonX = event.clientX;
+        ratonY = event.clientY;
+    }
+});
+
+document.addEventListener("mouseup", function (event) {
+    if (event.button === 0) {
+        ratonPulsado = false;
+    }
+});
+
+window.addEventListener("blur", function () {
+    ratonPulsado = false;
+});
+
+document.addEventListener("visibilitychange", function () {
+    ratonPulsado = false;
+});
+
+document.addEventListener("mousedown", function (event) {
+    if (armaActual !== null) {
+        return;
+    }
+
     const ahora = performance.now();
     if (ahora - ultimoAtaque < tiempoAtaque) {
         return;

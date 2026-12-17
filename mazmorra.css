@@ -557,3 +557,65 @@ body {
         transparent 100%
     );
 }
+
+
+.cofre, .objetoSuelo {
+    position: absolute;
+    height: auto;
+    transform: translate(-50%, -50%);
+    image-rendering: pixelated;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.cofre {
+    width: 9%;
+}
+
+.cofre.nuevo {
+    animation: aparecerCofre 0.5s ease-out;
+}
+.objetoSuelo {
+    width: 4.5%;
+    animation: flotarObjeto 1.5s ease-in-out infinite;
+}
+
+@keyframes aparecerCofre {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+
+@keyframes flotarObjeto {
+    0%, 100% {
+        transform: translate(-50%, -50%);
+    }
+    50% {
+        transform: translate(-50%, -65%);
+    }
+}
+
+
+#armaJugador {
+    position: absolute;
+    width: 5%;
+    height: auto;
+    image-rendering: pixelated;
+    pointer-events: none;
+    z-index: 4;
+}
+
+#laserArcoiris {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 3;
+    filter: drop-shadow(0 0 7px #ffffff99);
+}
