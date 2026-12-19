@@ -1,0 +1,119 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+.paginaHistoria {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #15111e;
+}
+
+#historia.pergamino {
+    position: relative;
+    box-sizing: border-box;
+    width: min(650px, 85vw);
+    padding: 65px 45px;
+    color: #503321;
+    text-align: center;
+    border: none;
+
+    background: linear-gradient(
+        90deg,
+        #b98b52,
+        #e9c991 8%,
+        #fff0c8 45%,
+        #f0d7a4 90%,
+        #ba8c55
+    );
+
+    border-radius: 6% 3% 7% 3% / 4% 6% 4% 4%;
+
+    box-shadow:
+        inset 0 0 35px #98704466,
+        0 15px 40px #0008;
+
+    overflow: visible;
+}
+
+dialog#historia.pergamino {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    height: fit-content;
+}
+
+/* 卷起来的纸张 */
+
+#historia.pergamino::before,
+#historia.pergamino::after {
+    content: "";
+    position: absolute;
+    left: -4%;
+    width: 108%;
+    height: 48px;
+    border-radius: 28px 12px 12px 28px;
+
+    background:
+
+        radial-gradient(
+            ellipse 20px 23px at 24px 50%,
+            #503321 0 12%,
+            #d3a66e 13% 20%,
+            #80542d 21% 30%,
+            #e5c28c 31% 40%,
+            #8e6033 41% 50%,
+            #e8c994 51% 62%,
+            #a57743 63% 74%,
+            #f0d5a5 75% 88%,
+            transparent 90%
+        ),
+
+        linear-gradient(
+            #9f7040,
+            #f8e2b0 25%,
+            #e3c18a 55%,
+            #ad7945 85%,
+            #704624
+        );
+
+    box-shadow: 0 7px 12px #50332177;
+}
+
+#historia.pergamino::before {
+    top: -12px;
+    transform: rotate(-1deg);
+}
+
+#historia.pergamino::after {
+    bottom: -12px;
+    transform: rotate(1deg);
+}
+
+#historia.pergamino h2 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 19px;
+    line-height: 1.8;
+    margin-bottom: 30px;
+}
+
+#historia.pergamino p {
+    font-family: Georgia, serif;
+    font-size: 21px;
+    line-height: 1.7;
+    margin-bottom: 25px;
+}
+
+.botonHistoria,
+#historia.pergamino button {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 15px 20px;
+    background: #702d38;
+    color: #f5d89a;
+    border: 2px solid #503321;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 12px;
+    text-decoration: none;
+    cursor: pointer;
+}

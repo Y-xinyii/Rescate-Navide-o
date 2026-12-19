@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vestíbulo - Rescate Navideño</title>
+    <link rel="stylesheet" href="lobby.css">
+    <link rel="stylesheet" href="decoracion.css">
+    <link rel="stylesheet" href="historia.css">
+</head>
+
+<body>
+    <div id="lobby">
+
+        <h1 id="tituloLobby">Refugio Navideño</h1>
+        <button id="abrirControles">Controles</button>
+
+        <dialog id="controles" class="marcoNavidad">
+
+            <div class="acebo izquierda"><i></i></div>
+            <div class="acebo derecha"><i></i></div>
+
+            <h2>Controles</h2>
+
+            <p>WASD / Flechas — Moverse</p>
+            <p>Clic izquierdo — Atacar</p>
+            <p>Mantener clic — Usar arma de maná</p>
+            <p>E — Interactuar y abrir cofres</p>
+            <p>ESC — Pausar partida</p>
+
+            <button id="cerrarControles">Cerrar</button>
+
+        </dialog>
+
+        <button id="abrirTienda" aria-label="Abrir tienda"></button>
+
+        <dialog id="tienda" class="marcoNavidad">
+            <div class="cintasNavidad">
+                <div class="cintaLateral izquierda">
+                    <i></i><i></i><i></i><i></i><i></i>
+                </div>
+
+                <div class="cintaLateral derecha">
+                    <i></i><i></i><i></i><i></i><i></i>
+                </div>
+            </div>
+            <div class="acebo izquierda"><i></i></div>
+            <div class="acebo derecha"><i></i></div>
+
+            <h2>Tienda navideña</h2>
+
+            <div class="limitesTienda">
+                <div class="limiteVida">
+                    ♥ <span id="vidaMaxTienda">6</span>
+                </div>
+
+                <div class="limiteMana">
+                    ◆ <span id="manaMaxTienda">250</span>
+                </div>
+
+                <div class="limiteEscudo">
+                    🛡 <span id="escudoMaxTienda">6</span>
+                </div>
+            </div>
+
+            <div class="productosTienda">
+                <button data-mejora="vida">
+                    <img src="assets/items/pocion_vida.png">
+                    <span>Vida +1</span>
+                    <small>5 monedas</small>
+                </button>
+
+                <button data-mejora="mana">
+                    <img src="assets/items/pocion_mana.png">
+                    <span>Maná +50</span>
+                    <small>6 monedas</small>
+                </button>
+
+                <button data-mejora="escudo">
+                    <span class="iconoEscudo">🛡</span>
+                    <span>Escudo +1</span>
+                    <small>5 monedas</small>
+                </button>
+            </div>
+
+            <p id="mensajeTienda"></p>
+            <button id="cerrarTienda">Cerrar</button>
+        </dialog>
+
+
+        <dialog id="confirmacionCompra" class="marcoNavidad">
+            <h2>Confirmar compra</h2>
+
+            <p id="textoCompra"></p>
+
+            <form method="dialog">
+                <button value="no" autofocus>Cancelar</button>
+                <button value="si">Comprar</button>
+            </form>
+        </dialog>
+
+
+        <div id="avisoHistoria" hidden>E - Historia</div>
+
+            <dialog id="historia" class="pergamino">
+
+                <h2>La última misión de Navidad</h2>
+
+                <p>
+                    El Rey de las Nieves ha secuestrado a Papá Noel
+                    y ha puesto en peligro la Navidad.
+                </p>
+
+                <p>
+                    Antes de desaparecer, Papá Noel utilizó su última
+                    magia para convocarte a este castillo.
+                </p>
+
+                <p>
+                    Tu misión es derrotar al Rey de las Nieves,
+                    rescatar a Papá Noel y salvar la Navidad.
+                </p>
+
+                <button id="cerrarHistoria">Cerrar</button>
+
+            </dialog>
+
+        <button id="abrirArmario" aria-label="Abrir armario"></button>    
+
+        <dialog id="armario" class="marcoNavidad">
+            <div class="cintasNavidad">
+                <div class="cintaLateral izquierda">
+                    <i></i><i></i><i></i><i></i><i></i>
+                </div>
+
+                <div class="cintaLateral derecha">
+                    <i></i><i></i><i></i><i></i><i></i>
+                </div>
+            </div>
+
+            <div class="acebo izquierda"><i></i></div>
+            <div class="acebo derecha"><i></i></div>
+        
+        
+            <h2>Selecciona tu personaje</h2>
+
+            <div class="personajesArmario">
+                <button data-personaje="chico">
+                    <img src="assets/characters/chico.png">
+                    Chico
+                </button>
+
+                <button data-personaje="chica">
+                    <img src="assets/characters/chica.png">
+                    Chica
+                </button>
+            </div>
+
+            <button id="cerrarArmario">Cerrar</button>
+        </dialog>
+
+
+        <div id="monedas">
+            <span class="gorroMonedas"><i></i></span>
+            <img src="assets/items/moneda.png" alt="Moneda">
+            <span id="cantidadMonedas">0</span>
+        </div>
+
+        <img id="jugador" alt="Jugador">
+
+        <dialog id="confirmarPartida" class="marcoNavidad">
+            <h2>¿Quieres volver a jugar?</h2>
+
+            <p>Comenzar una nueva partida desde 1-1.</p>
+
+            <div class="botonesPartida">
+                <button id="aceptarPartida">Sí, jugar</button>
+                <button id="cancelarPartida">Ahora no</button>
+            </div>
+        </dialog>
+
+    </div>
+
+    <script src="lobby.js"></script>
+    <script src="caminar.js"></script>
+</body>
+</html>

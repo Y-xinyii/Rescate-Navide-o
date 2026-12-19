@@ -1,3 +1,33 @@
+let juegoPausado = false;
+let inicioPausa = 0;
+let tiempoPausado = 0;
+
+function tiempoJuego() {
+    return (juegoPausado ? inicioPausa : performance.now())
+        - tiempoPausado;
+}
+
+function esperarJuego(accion, demora) {
+    const final = tiempoJuego() + demora;
+
+    function comprobar() {
+        const restante = final - tiempoJuego();
+
+        if (juegoPausado || restante > 0) {
+            window.setTimeout(
+                comprobar,
+                juegoPausado ? 100 : Math.max(1, restante)
+            );
+            return;
+        }
+
+        accion();
+    }
+
+    window.setTimeout(comprobar, demora);
+}
+
+
 const jugador = document.getElementById("jugador");
 const personaje = localStorage.getItem("personaje");
 
@@ -9,10 +39,19 @@ if (personaje === "chica") {
 
 let x = 50;
 let y = 65;
-let vidaJugador = 6;
-let vidaMaximaJugador = 6;
-let escudoJugador = 6;
-const escudoMaximoJugador = 6;
+let vidaMaximaJugador = 6 + Number(
+    localStorage.getItem("mejorasVida") || 0
+);
+
+let vidaJugador = vidaMaximaJugador;
+const escudoMaximoJugador = 6 + Number(
+    localStorage.getItem("mejorasEscudo") || 0
+);
+
+let escudoJugador = escudoMaximoJugador;
+
+document.getElementById("escudo").textContent =
+    "🛡 " + escudoJugador + "/" + escudoMaximoJugador;
 let ultimaRecuperacion = 0;
 let ultimoDano = -Infinity;
 let ultimoAtaque = -Infinity;
@@ -27,10 +66,37 @@ const enemigos = [];
 const proyectiles = [];
 
 let monedasJugador = 0;
+let monedasPartidaGuardadas = false;
+
+function guardarMonedasPartida() {
+    if (monedasPartidaGuardadas) {
+        return;
+    }
+
+    monedasPartidaGuardadas = true;
+
+    const total = Number(
+        localStorage.getItem("monedasTotales") || 0
+    );
+
+    localStorage.setItem(
+        "monedasTotales",
+        total + monedasJugador
+    );
+}
 const monedasSuelo = [];
 
-let manaJugador = 250;
-let manaMaximoJugador = 250;
+let manaMaximoJugador = 250 + Number(
+    localStorage.getItem("mejorasMana") || 0
+) * 50;
+
+let manaJugador = manaMaximoJugador;
+
+document.getElementById("vida").textContent =
+    "♥ " + vidaJugador + "/" + vidaMaximaJugador;
+
+document.getElementById("mana").textContent =
+    "◆ " + manaJugador + "/" + manaMaximoJugador;
 const energiaSuelo = [];
 let armaActual = null;
 let ratonPulsado = false;
@@ -57,6 +123,15 @@ let numeroHabitacion = 0;
 
 let nivelActual = 1;
 let subnivelActual = 1;
+
+const modoInfinito =
+    new URLSearchParams(window.location.search)
+        .get("modo") === "infinito" &&
+    localStorage.getItem("llaveRefugio") === "true";
+
+function dificultadInfinita() {
+    return (nivelActual - 1) * 5 + subnivelActual - 1;
+}
 
 const subnivelMaximo = 5;
 
@@ -148,9 +223,36 @@ function crearEnemigo(tipo, posicionX, posicionY) {
 function generarEnemigos() {
     oleadaActual++;
 
+    if (habitacionActual.tipo === "boss") {
+        totalOleadas = 1;
+
+        crearEnemigo("rey_nieves", 50, 42);
+
+        const jefe = enemigos[enemigos.length - 1];
+
+        jefe.vida = 150;
+        jefe.vidaMaxima = 150;
+        jefe.estado = "jefe";
+        jefe.inicioJefe = tiempoJuego() + 2000;
+        jefe.siguienteAtaque = jefe.inicioJefe + 450;
+        jefe.faseJefe = "espera";
+        jefe.turnoJefe = 0;
+        jefe.hielos = [];
+
+        mostrarIntroJefe();
+
+        return;
+    }
+
     document.getElementById("numeroSala").textContent =
         "Nivel " + nivelActual + "-" + subnivelActual + " | Oleada " + oleadaActual + "/" + totalOleadas;
-    const cantidad = 2 + Math.floor(Math.random() * 3);
+    let cantidad = armaActual
+        ? 5 + Math.floor(Math.random() * 3)
+        : 3 + Math.floor(Math.random() * 3);
+
+    if (modoInfinito) {
+        cantidad += Math.min(12, 2 + dificultadInfinita());
+    }
     const tipos = [
         "muneco_nieve",
         "elfo",
@@ -163,6 +265,22 @@ function generarEnemigos() {
         const posicionY = 30 + Math.random() * 30;
 
         crearEnemigo(tipo, posicionX, posicionY);
+
+        if (modoInfinito) {
+            const enemigo = enemigos[enemigos.length - 1];
+
+            const factor = 1 + dificultadInfinita() * 0.12;
+
+            enemigo.tiempoEnfriamientoCerca = Math.max(
+                300,
+                enemigo.tiempoEnfriamientoCerca / factor
+            );
+
+            enemigo.tiempoEnfriamientoLejos = Math.max(
+                600,
+                enemigo.tiempoEnfriamientoLejos / factor
+            );
+        }
     }
 }
 
@@ -175,6 +293,7 @@ const teclasMovimiento = [
 ];
 
 document.addEventListener("keydown", function (event) {
+        if (juegoPausado) return;
     const tecla = event.key.toLowerCase();
         if (tecla === "e" && !event.repeat) {
         abrirCofre();
@@ -204,7 +323,11 @@ document.addEventListener("visibilitychange", function () {
 
 
 function recibirDano(cantidad) {
-    const ahora = performance.now();
+
+    if (modoInfinito) {
+        cantidad += Math.floor(dificultadInfinita() / 3);
+    }
+    const ahora = tiempoJuego();
 
     if (ahora - ultimoDano < 1000 || vidaJugador <= 0) {
         return;
@@ -235,7 +358,7 @@ function recibirDano(cantidad) {
 
     jugador.classList.add("herido");
 
-    setTimeout(function () {
+    esperarJuego(function () {
         jugador.classList.remove("herido");
     }, 1000);
 }
@@ -402,7 +525,7 @@ function actualizarMonedas() {
 
 
 
-const radioAtraccion = 15;
+const radioAtraccion = 25;
 const velocidadAtraccion = 0.65;
 
 function atraerObjeto(objeto) {
@@ -447,8 +570,10 @@ function recogerMonedas() {
 }
 
 
-function soltarEnergia(enemigo) {
-    const cantidad = 3 + Math.floor(Math.random() * 4);
+function soltarEnergia(
+    enemigo,
+    cantidad = 3 + Math.floor(Math.random() * 4)
+) {
 
     for (let i = 0; i < cantidad; i++) {
         const orbe = document.createElement("div");
@@ -502,8 +627,13 @@ function recogerEnergia() {
 
 function moverEnemigos() {
     enemigos.forEach(function (enemigo) {
+
+        if (enemigo.tipo === "rey_nieves" && enemigo.vida > 0) {
+            moverJefe(enemigo);
+            return;
+        }
         if (enemigo.vida > 0) {
-            const ahora = performance.now();
+            const ahora = tiempoJuego();
 
             if (ahora < inicioCombate) {
                 patrullarEnemigo(enemigo);
@@ -522,6 +652,20 @@ function moverEnemigos() {
                     return;
                 }
                 enemigo.estado = "muerto";
+                if (enemigo.tipo === "rey_nieves") {
+                    document.getElementById("introJefe")?.remove();
+                    document.getElementById("hudJefe")?.remove();
+
+                    enemigo.elemento.classList.remove("saltando");
+
+                    document.querySelectorAll(".hieloJefe")
+                        .forEach(hielo => hielo.remove());
+
+                    habitacionActual.portalDisponible =
+                        tiempoJuego() + 1000;
+
+                    habitacionActual.portalPreparado = false;
+                }
                 soltarMonedas(enemigo);
                 soltarEnergia(enemigo);
                 enemigo.elemento.classList.remove("avisar");
@@ -568,7 +712,7 @@ function moverEnemigos() {
         );
         
 
-        const ahora = performance.now();
+        const ahora = tiempoJuego();
         if (enemigo.estado === "avisar") {
             if (ahora - enemigo.tiempoEstado >= enemigo.tiempoAviso) {
                 enemigo.estado = "atacar";
@@ -743,7 +887,7 @@ function comprobarOleadas() {
         if (vidaJugador <= 0) return;
 
         generarEnemigos();
-        inicioCombate = performance.now() + 2000;
+        inicioCombate = tiempoJuego() + 2000;
         esperandoOleada = false;
         }, 2000);
 
@@ -751,6 +895,8 @@ function comprobarOleadas() {
     } else {
         salaCompletada = true;
         habitacionActual.completada = true;
+
+        crearSalaBossFinal();
         generarCofre();
 
         proyectiles.forEach(p => p.elemento.remove());
@@ -815,6 +961,52 @@ function mostrarCofre(animar = false) {
 
 
 
+function actualizarAvisoCofre() {
+
+    let aviso = document.getElementById("avisoCofre");
+
+    if (!aviso) {
+        aviso = document.createElement("div");
+        aviso.id = "avisoCofre";
+        aviso.textContent = "E - Abrir cofre";
+
+        document.getElementById("mazmorra")
+            .appendChild(aviso);
+    }
+
+    aviso.hidden = true;
+    if (Number(localStorage.getItem("cofresAprendidos") || 0) >= 2) {
+        return;
+    }
+
+    const cofre = habitacionActual?.cofre;
+
+    if (
+        juegoPausado ||
+        partidaTerminada ||
+        enPasillo ||
+        vidaJugador <= 0 ||
+        !cofre ||
+        cofre.abierto ||
+        !document.querySelector(".cofre")
+    ) {
+        return;
+    }
+
+    const distancia = Math.hypot(
+        (x - cofre.x) * (1648 / 928),
+        y - cofre.y
+    );
+
+    if (distancia <= 12) {
+        aviso.hidden = false;
+        aviso.style.left = cofre.x + "%";
+        aviso.style.top = (cofre.y - 6) + "%";
+    }
+}
+
+
+
 function abrirCofre() {
     if (enPasillo || vidaJugador <= 0) {
         return;
@@ -842,13 +1034,22 @@ function abrirCofre() {
     }
 
     cofre.abierto = true;
+    const aprendidos = Number(
+        localStorage.getItem("cofresAprendidos") || 0
+    );
+
+    if (aprendidos < 2) {
+        localStorage.setItem("cofresAprendidos", aprendidos + 1);
+    }
 
     imagenCofre.src = "assets/items/cofre_abierto.png";
 
     const azar = Math.random();
     let tipo;
 
-    if (azar < 0.40) {
+    if (habitacionActual.id === 1 && armaActual === null) {
+        tipo = "unicornio";
+    } else if (azar < 0.40) {
         tipo = "unicornio";
     } else if (azar < 0.60) {
         tipo = "pocion_vida";
@@ -1139,7 +1340,8 @@ function actualizarLaser() {
         manaJugador <= 0 ||
         vidaJugador <= 0 ||
         enPasillo ||
-        salaInicial
+        salaInicial ||
+        introduccionJefeActiva()
     ) {
         document.getElementById("laserArcoiris")?.remove();
         return;
@@ -1168,7 +1370,7 @@ function actualizarLaser() {
 
     dibujarLaser(segmentos);
 
-    const ahora = performance.now();
+    const ahora = tiempoJuego();
 
     if (ahora - ultimoDanoLaser < intervaloLaser) {
         return;
@@ -1210,8 +1412,150 @@ function actualizarLaser() {
 
 
 
+function actualizarPortal() {
+    const portal = document.getElementById("portal");
+
+    const portalBoss =
+        habitacionActual.tipo === "boss" &&
+        habitacionActual.completada &&
+        tiempoJuego() >= habitacionActual.portalDisponible;
+
+    if (
+        enPasillo ||
+        (habitacionActual.tipo !== "portal" && !portalBoss) ||
+        vidaJugador <= 0
+    ) {
+        portal?.remove();
+        return;
+    }
+
+    if (!portal) {
+        const nuevoPortal = document.createElement("div");
+
+        nuevoPortal.id = "portal";
+
+        document.getElementById("mazmorra")
+            .appendChild(nuevoPortal);
+    }
+
+    const distancia = Math.hypot(
+        (x - 50) * (1648 / 928),
+        y - 50
+    );
+
+    if (portalBoss && !habitacionActual.portalPreparado) {
+        if (distancia > 5) {
+            habitacionActual.portalPreparado = true;
+        }
+
+        return;
+    }
+
+    if (distancia <= 5) {
+        siguienteNivel();
+    }
+}
+
+
+
+let partidaTerminada = false;
+const victoria = document.getElementById("victoria");
+
+document.getElementById("volverLobby")
+    .addEventListener("click", function () {
+        window.location.href = "lobby.html";
+    });
+
+victoria.addEventListener("cancel", function (event) {
+    event.preventDefault();
+});
+
+function siguienteNivel() {
+    if (partidaTerminada) {
+        return;
+    }
+
+    if (subnivelActual >= 5 && !modoInfinito) {
+        partidaTerminada = true;
+        ratonPulsado = false;
+
+        guardarMonedasPartida();
+
+        document.getElementById("monedasGanadas").textContent =
+            monedasJugador;
+
+        document.getElementById("totalVictoria").textContent =
+            localStorage.getItem("monedasTotales") || 0;
+
+        sessionStorage.setItem("monedasRescate", monedasJugador);
+
+        window.location.href = "rescate.html";
+
+        return;
+    }
+
+    if (modoInfinito) {
+
+        const record = Number(
+            localStorage.getItem("recordInfinito") || 0
+        );
+
+        localStorage.setItem(
+            "recordInfinito",
+            Math.max(record, dificultadInfinita() + 1)
+        );
+    }
+
+    if (modoInfinito && subnivelActual >= 5) {
+        nivelActual++;
+        subnivelActual = 1;
+    } else {
+        subnivelActual++;
+    }
+
+    limpiarSala();
+
+    document.getElementById("portal")?.remove();
+    document.getElementById("laserArcoiris")?.remove();
+
+    ratonPulsado = false;
+
+    salaInicial = true;
+    enPasillo = false;
+    salaCompletada = true;
+
+    numeroHabitacion = 0;
+    oleadaActual = 0;
+    esperandoOleada = false;
+
+    inicioCombate = Infinity;
+
+    x = 50;
+    y = 65;
+
+    const sala = document.getElementById("mazmorra");
+
+    sala.classList.remove("pasillo", "horizontal");
+
+    sala.style.backgroundImage =
+        'url("assets/backgrounds/mazmorra.png")';
+
+    generarMapa();
+    actualizarPuertas();
+    actualizarMapa();
+
+    document.getElementById("numeroSala").textContent =
+        "Nivel " + nivelActual + "-" +
+        subnivelActual + " | Sala inicial";
+
+    jugador.style.left = x + "%";
+    jugador.style.top = y + "%";
+}
+
+
+
 function recuperarEscudo() {
-    const ahora = performance.now();
+    const ahora = tiempoJuego();
 
     if (vidaJugador <= 0 ||
         escudoJugador >= escudoMaximoJugador ||
@@ -1276,6 +1620,69 @@ function esNivelBoss() {
 
 
 
+function conservaEspacioBoss(nuevoX, nuevoY) {
+    const salas = [
+        ...habitaciones,
+        { x: nuevoX, y: nuevoY, tipo: "combate" }
+    ];
+
+    return salas.filter(h => h.tipo === "combate")
+        .every(h => direcciones.some(direccion => {
+            const m = movimientosMapa[direccion];
+
+            return !salas.some(otra =>
+                otra.x === h.x + m.x &&
+                otra.y === h.y + m.y
+            );
+        }));
+}
+
+
+function crearSalaBossFinal() {
+    if (
+        !esNivelBoss() ||
+        habitacionActual.tipo !== "combate" ||
+        habitaciones.some(h => h.tipo === "boss") ||
+        habitaciones.some(h =>
+            h.tipo === "combate" && !h.completada
+        )
+    ) {
+        return;
+    }
+
+    const disponibles = direcciones.filter(direccion => {
+        const m = movimientosMapa[direccion];
+
+        return !buscarHabitacion(
+            habitacionActual.x + m.x,
+            habitacionActual.y + m.y
+        );
+    });
+
+    if (disponibles.length === 0) return;
+
+    const direccion = disponibles[
+        Math.floor(Math.random() * disponibles.length)
+    ];
+
+    const m = movimientosMapa[direccion];
+
+    const nueva = crearHabitacion(
+        maximoHabitaciones,
+        habitacionActual.x + m.x,
+        habitacionActual.y + m.y,
+        "boss"
+    );
+
+    habitacionActual.salidas[direccion] = nueva.id;
+
+    nueva.salidas[direccionOpuesta(direccion)] =
+        habitacionActual.id;
+
+    habitaciones.push(nueva);
+}
+
+
 function generarMapa() {
     habitaciones = [];
     maximoHabitaciones = 5 + Math.floor(Math.random() * 3);
@@ -1286,8 +1693,12 @@ function generarMapa() {
     inicial.completada = true;
 
     habitaciones.push(inicial);
+    
+    const limiteHabitaciones = esNivelBoss()
+        ? maximoHabitaciones - 1
+        : maximoHabitaciones;
 
-    for (let id = 1; id <= maximoHabitaciones; id++) {
+    for (let id = 1; id <= limiteHabitaciones; id++) {
         const opciones = [];
 
         habitaciones.forEach(origen => {
@@ -1307,7 +1718,10 @@ function generarMapa() {
                 const nuevoX = origen.x + movimiento.x;
                 const nuevoY = origen.y + movimiento.y;
 
-                if (!buscarHabitacion(nuevoX, nuevoY)) {
+                if (
+                    !buscarHabitacion(nuevoX, nuevoY) &&
+                    (!esNivelBoss() || conservaEspacioBoss(nuevoX, nuevoY))
+                ) {
                     opciones.push({
                         origen,
                         direccion,
@@ -1326,7 +1740,9 @@ function generarMapa() {
             id,
             opcion.x,
             opcion.y,
-            id === maximoHabitaciones ? "portal" : "combate"
+            id === maximoHabitaciones
+                ? (esNivelBoss() ? "boss" : "portal")
+                : "combate"
         );
         if (nueva.tipo === "portal") {
             nueva.completada = true;
@@ -1352,7 +1768,7 @@ function actualizarMapa() {
     );
 
     const visibles = habitaciones.filter(h => {
-        if (h.tipo === "portal") {
+        if (h.tipo === "portal" || h.tipo === "boss") {
             return portalDesbloqueado;
         }
 
@@ -1412,6 +1828,21 @@ function actualizarMapa() {
             `;
         }
 
+        if (h.tipo === "boss") {
+            contenido += `
+                <path d="
+                    M${p.x - 8} ${p.y - 6}
+                    h3 v4 h3 v-6 h4
+                    v6 h3 v-4 h3 v11
+                    h-16 Z"
+                    fill="#c77dff"/>
+
+                <rect x="${p.x - 8}"
+                    y="${p.y + 6}"
+                    width="16" height="2"
+                    fill="#9b42df"/>
+            `;
+        }
         if (h.tipo === "portal" && portalDesbloqueado) {
             contenido += `
                 <ellipse cx="${p.x}" cy="${p.y}"
@@ -1468,7 +1899,7 @@ function salidaAbierta(direccion) {
         h => h.id === idDestino
     );
 
-    if (destino.tipo === "portal") {
+    if (destino.tipo === "portal" || destino.tipo === "boss") {
         return habitaciones.every(h =>
             h.tipo !== "combate" || h.completada
         );
@@ -1574,6 +2005,11 @@ function restaurarObjetosSala() {
 
 
 function limpiarSala() {
+    document.getElementById("introJefe")?.remove();
+    document.getElementById("hudJefe")?.remove();
+
+    document.querySelectorAll(".hieloJefe")
+        .forEach(hielo => hielo.remove());
     document.querySelectorAll(".cofre, .objetoSuelo")
         .forEach(elemento => elemento.remove());
     monedasSuelo.forEach(moneda => moneda.elemento.remove());
@@ -1592,18 +2028,33 @@ function limpiarSala() {
     contenedorEnemigos.innerHTML = "";
 }
 
-
 function moverJugador() {
-    if (vidaJugador <= 0) {
-        document.getElementById("laserArcoiris")?.remove();
-        document.getElementById("armaJugador")?.remove();
-
-        ratonPulsado = false;
-
-        jugador.classList.remove("herido");
-        jugador.classList.add("muerto");
+    actualizarAvisoCofre();
+    if (juegoPausado) {
+        requestAnimationFrame(moverJugador);
         return;
     }
+
+    if (partidaTerminada) {
+        return;
+    }
+if (vidaJugador <= 0) {
+    document.getElementById("laserArcoiris")?.remove();
+    document.getElementById("armaJugador")?.remove();
+
+    ratonPulsado = false;
+
+    jugador.classList.remove("herido");
+    jugador.classList.add("muerto");
+
+    guardarMonedasPartida();
+
+    setTimeout(function () {
+        window.location.href = "lobby.html";
+    }, 1500);
+
+    return;
+}
     let anteriorX = x;
     let anteriorY = y;
 
@@ -1646,7 +2097,7 @@ function moverJugador() {
                     'url("assets/maps/pasillo_vertical.png")';
 
             document.getElementById("numeroSala")
-                .textContent = "Pasillo";
+                .textContent = "Nivel " + nivelActual + "-" + subnivelActual;
 
             x = 50;
             y = 65;
@@ -1693,7 +2144,8 @@ function moverJugador() {
 
             document.getElementById("numeroSala").textContent =
                 salaInicial
-                    ? "Sala inicial"
+                    ? "Nivel " + nivelActual + "-" +
+subnivelActual + " | Sala inicial"
                     : "Nivel " + nivelActual + "-" +
                     subnivelActual + " | Sala completada";
 
@@ -1744,7 +2196,7 @@ function moverJugador() {
                 .style.display = "block";
 
             document.getElementById("numeroSala")
-                .textContent = "Sala 1-1";
+                .textContent = "Nivel " + nivelActual + "-" + subnivelActual;
 
             if (direccionPasillo === "arriba") {
                 x = 50;
@@ -1796,13 +2248,14 @@ function moverJugador() {
 
             } else if (!habitacionActual.completada) {
                 generarEnemigos();
-                inicioCombate = performance.now() + 2000;
+                inicioCombate = tiempoJuego() + 2000;
             } else {
                 inicioCombate = Infinity;
 
                 document.getElementById("numeroSala").textContent =
                     salaInicial
-                        ? "Sala inicial"
+                        ? "Nivel " + nivelActual + "-" +
+subnivelActual + " | Sala inicial"
                         : "Nivel " + nivelActual + "-" +
                         subnivelActual + " | Sala completada";
             }
@@ -1884,7 +2337,8 @@ function moverJugador() {
             }
 
             document.getElementById("numeroSala")
-                .textContent = "Pasillo";
+                .textContent = "Nivel " + nivelActual + "-" +
+    subnivelActual + " | Pasillo";
 
             if (direccionPasillo === "arriba") {
                 x = 50;
@@ -1927,6 +2381,7 @@ function moverJugador() {
     recogerObjetos();
     mostrarArmaJugador();
     actualizarLaser();
+    actualizarPortal();
     requestAnimationFrame(moverJugador);
     }
     generarMapa();
@@ -1944,6 +2399,9 @@ document.addEventListener("mousemove", function (event) {
 });
 
 document.addEventListener("mousedown", function (event) {
+        if (juegoPausado || event.target.closest("#pausarJuego, dialog")) {
+            return;
+        }
     if (event.button === 0) {
         ratonPulsado = true;
         ratonX = event.clientX;
@@ -1966,11 +2424,13 @@ document.addEventListener("visibilitychange", function () {
 });
 
 document.addEventListener("mousedown", function (event) {
-    if (armaActual !== null) {
+        if (juegoPausado || event.target.closest("#pausarJuego, dialog")) {
+            return;
+        }
+    if (armaActual !== null || introduccionJefeActiva()) {
         return;
     }
-
-    const ahora = performance.now();
+    const ahora = tiempoJuego();
     if (ahora - ultimoAtaque < tiempoAtaque) {
         return;
     }
@@ -2033,5 +2493,381 @@ document.addEventListener("mousedown", function (event) {
         setTimeout(function () {
             ataque.classList.remove("activo");
         }, 200);
+    }
+});
+
+
+function mostrarIntroJefe() {
+    const intro = document.createElement("div");
+
+    intro.id = "introJefe";
+
+    intro.innerHTML = `
+        <img src="assets/enemies/rey_nieves.png">
+        <h2>REY DE LAS NIEVES</h2>
+        <p>Guardián del castillo helado</p>
+    `;
+
+    document.getElementById("mazmorra").appendChild(intro);
+
+    const hud = document.createElement("div");
+
+    hud.id = "hudJefe";
+    hud.style.display = "none";
+
+    hud.innerHTML = `
+        <div class="nombreJefe">Rey de las Nieves</div>
+        <div class="barraJefe">
+            <div id="rellenoJefe"></div>
+            <span id="textoJefe">150/150</span>
+        </div>
+    `;
+
+    document.getElementById("mazmorra").appendChild(hud);
+}
+
+function introduccionJefeActiva() {
+    return enemigos.some(jefe =>
+        jefe.tipo === "rey_nieves" &&
+        jefe.vida > 0 &&
+        tiempoJuego() < jefe.inicioJefe
+    );
+}
+
+
+
+function lanzarAbanicoJefe(jefe, angulo) {
+    for (let i = 0; i < 8; i++) {
+        const a = angulo + i * Math.PI / 4;
+
+        const dx = Math.cos(a) * (928 / 1648);
+        const dy = Math.sin(a);
+
+        const bola = document.createElement("div");
+
+        bola.classList.add("bolaNieve", "bolaJefe");
+
+        const origenX = jefe.x + dx * 6;
+        const origenY = jefe.y + dy * 6;
+
+        bola.style.left = origenX + "%";
+        bola.style.top = origenY + "%";
+
+        document.getElementById("mazmorra").appendChild(bola);
+
+        proyectiles.push({
+            elemento: bola,
+            x: origenX,
+            y: origenY,
+            vx: dx * 0.48,
+            vy: dy * 0.48,
+            dano: 2
+        });
+    }
+}
+
+
+
+
+function crearCoposHielo(jefe) {
+    jefe.hielos = [];
+
+    const centroX = jefe.x;
+    const centroY = jefe.y + 5;
+
+    function colocar(px, py, anillo) {
+        if (px < 14 || px > 86 || py < 24 || py > 81) {
+            return;
+        }
+
+        jefe.hielos.push({
+            x: px,
+            y: py,
+            retraso: anillo * 220,
+            elemento: null,
+            terminado: false
+        });
+    }
+
+    colocar(centroX, centroY, 0);
+
+    for (let anillo = 1; anillo <= 4; anillo++) {
+        const r = anillo * 7;
+
+        for (let i = 0; i < 8; i++) {
+            const a = i * Math.PI / 4;
+
+            colocar(
+                centroX + Math.cos(a) * r * (928 / 1648),
+                centroY + Math.sin(a) * r,
+                anillo
+            );
+        }
+    }
+}
+
+
+
+
+function terminarAtaqueJefe(jefe, ahora) {
+    jefe.hielos.forEach(hielo => hielo.elemento?.remove());
+
+    jefe.hielos = [];
+
+    jefe.elemento.classList.remove("saltando");
+
+    jefe.faseJefe = "espera";
+    jefe.siguienteAtaque = ahora + 2300;
+}
+
+
+
+function caminarJefe(jefe) {
+    const dx = (jefe.destinoX - jefe.x) * (1648 / 928);
+    const dy = jefe.destinoY - jefe.y;
+
+    const distancia = Math.hypot(dx, dy);
+
+    if (distancia < 2) {
+        jefe.destinoX = 25 + Math.random() * 50;
+        jefe.destinoY = 32 + Math.random() * 35;
+
+        return;
+    }
+
+    jefe.x += (dx / distancia) * 0.17 * (928 / 1648);
+    jefe.y += (dy / distancia) * 0.17;
+    if (dx < 0) {
+        jefe.elemento.querySelector("img").style.transform =
+            "scaleX(-1)";
+    }
+
+    if (dx > 0) {
+        jefe.elemento.querySelector("img").style.transform =
+            "scaleX(1)";
+    }
+
+    jefe.elemento.style.left = jefe.x + "%";
+    jefe.elemento.style.top = jefe.y + "%";
+}
+
+
+
+function moverJefe(jefe) {
+    const ahora = tiempoJuego();
+
+    if (ahora < jefe.inicioJefe) {
+        return;
+    }
+
+    document.getElementById("introJefe")?.remove();
+
+    document.getElementById("hudJefe").style.display = "block";
+
+    document.getElementById("rellenoJefe").style.width =
+        (jefe.vida / jefe.vidaMaxima * 100) + "%";
+
+    document.getElementById("textoJefe").textContent =
+        jefe.vida + "/" + jefe.vidaMaxima;
+        const tramos = Math.floor(
+            (jefe.vidaMaxima - jefe.vida) / 25
+        );
+
+        while ((jefe.recargasMana || 0) < tramos) {
+            soltarEnergia(jefe, 3);
+
+            jefe.recargasMana =
+                (jefe.recargasMana || 0) + 1;
+        }
+
+
+    if (jefe.faseJefe === "espera") {
+        if (ahora < jefe.siguienteAtaque) {
+            caminarJefe(jefe);
+            return;
+        }
+
+        jefe.inicioFase = ahora;
+
+        if (jefe.turnoJefe % 2 === 0) {
+            jefe.faseJefe = "tormenta";
+            jefe.rondas = 0;
+            jefe.proximaRonda = ahora;
+        } else {
+            jefe.faseJefe = "salto";
+            jefe.elemento.classList.add("saltando");
+        }
+
+        jefe.turnoJefe++;
+    }
+
+
+    if (jefe.faseJefe === "tormenta") {
+        if (ahora >= jefe.proximaRonda) {
+            lanzarAbanicoJefe(jefe, jefe.rondas * 0.18);
+
+            jefe.rondas++;
+            jefe.proximaRonda = ahora + 180;
+        }
+
+        if (jefe.rondas >= 12) {
+            terminarAtaqueJefe(jefe, ahora);
+        }
+    }
+
+
+    if (jefe.faseJefe === "salto") {
+        if (ahora - jefe.inicioFase >= 600) {
+            jefe.elemento.classList.remove("saltando");
+
+            crearCoposHielo(jefe);
+
+            jefe.faseJefe = "hielo";
+            jefe.inicioFase = ahora;
+        }
+    }
+
+    if (jefe.faseJefe === "hielo") {
+        const transcurrido = ahora - jefe.inicioFase;
+
+        jefe.hielos.forEach(hielo => {
+            if (hielo.terminado) {
+                return;
+            }
+
+            const edad = transcurrido - hielo.retraso;
+
+            if (edad < 0) {
+                return;
+            }
+
+            if (edad >= 850) {
+                hielo.elemento?.remove();
+                hielo.terminado = true;
+                return;
+            }
+
+            if (!hielo.elemento) {
+                const elemento = document.createElement("div");
+
+                elemento.classList.add("hieloJefe", "activo");
+
+                elemento.style.left = hielo.x + "%";
+                elemento.style.top = hielo.y + "%";
+
+                document.getElementById("mazmorra")
+                    .appendChild(elemento);
+
+                hielo.elemento = elemento;
+            }
+
+            if (edad >= 650) {
+                hielo.elemento.classList.add("desapareciendo");
+                return;
+            }
+
+            if (edad >= 180) {
+                const distancia = Math.hypot(
+                    (x - hielo.x) * (1648 / 928),
+                    y - hielo.y
+                );
+
+                if (distancia < 3.2) {
+                    recibirDano(2);
+                }
+            }
+        });
+
+        if (jefe.hielos.every(hielo => hielo.terminado)) {
+            terminarAtaqueJefe(jefe, ahora);
+        }
+    }
+}
+
+
+
+const menuPausa = document.getElementById("menuPausa");
+
+function pausarPartida() {
+    if (
+        juegoPausado ||
+        partidaTerminada ||
+        vidaJugador <= 0 ||
+        document.querySelector("dialog[open]")
+    ) {
+        return;
+    }
+
+    inicioPausa = performance.now();
+    juegoPausado = true;
+
+    limpiarTeclas();
+    ratonPulsado = false;
+
+    document.getElementById("laserArcoiris")?.remove();
+
+    document.getElementById("mazmorra")
+        .classList.add("juegoPausado");
+
+    menuPausa.showModal();
+}
+
+function continuarPartida() {
+    if (!juegoPausado) return;
+
+    tiempoPausado += performance.now() - inicioPausa;
+    juegoPausado = false;
+
+    limpiarTeclas();
+    ratonPulsado = false;
+
+    document.getElementById("mazmorra")
+        .classList.remove("juegoPausado");
+
+    menuPausa.close();
+}
+
+document.getElementById("pausarJuego")
+    .addEventListener("click", pausarPartida);
+
+document.getElementById("reanudarJuego")
+    .addEventListener("click", continuarPartida);
+
+document.addEventListener("keydown", function (event) {
+    if (
+        event.key === "Escape" &&
+        !event.repeat &&
+        !document.querySelector("dialog[open]")
+    ) {
+        event.preventDefault();
+        pausarPartida();
+    }
+});
+
+menuPausa.addEventListener("cancel", function (event) {
+    event.preventDefault();
+    continuarPartida();
+});
+
+
+
+
+
+const salirAlLobby = document.getElementById("salirAlLobby");
+
+if (localStorage.getItem("llaveRefugio") === "true") {
+    salirAlLobby.hidden = false;
+}
+
+salirAlLobby.addEventListener("click", function () {
+
+    const salir = confirm(
+        "¿Quieres volver al refugio? Se guardarán tus monedas, pero terminará la partida."
+    );
+
+    if (salir) {
+        guardarMonedasPartida();
+
+        window.location.href = "lobby.html";
     }
 });

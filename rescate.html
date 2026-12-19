@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rescate de Papá Noel</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+body {
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #100d18;
+    color: #f5d89a;
+    font-family: 'Press Start 2P', monospace;
+}
+
+#prision {
+    position: relative;
+    width: min(100vw, 177.586vh);
+    aspect-ratio: 1648 / 928;
+    background:
+        linear-gradient(#0b0813bb, #0b081366),
+        url("assets/backgrounds/mazmorra.png") center / 100% 100%;
+    overflow: hidden;
+}
+
+h1 {
+    text-align: center;
+    font-size: clamp(12px, 2vw, 23px);
+    margin-top: 3%;
+}
+
+#celda {
+    position: absolute;
+    left: 37%;
+    top: 24%;
+    width: 26%;
+    height: 30%;
+    background: #100d18;
+    border: 8px solid #554657;
+    box-sizing: border-box;
+    box-shadow: 0 0 35px #000;
+}
+
+#rejas {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    background: repeating-linear-gradient(
+        90deg,
+        #777583 0px,
+        #b1adb8 4px,
+        transparent 8px,
+        transparent 30px
+    );
+    border-bottom: 8px solid #777583;
+    transition: transform 1s, opacity 1s;
+}
+
+#rejas.abiertas {
+    transform: translateX(95%);
+    opacity: 0;
+}
+
+#jugador, #santa, #regalo {
+    position: absolute;
+    image-rendering: pixelated;
+    transform: translate(-50%, -50%);
+}
+
+#jugador {
+    width: 7%;
+    z-index: 6;
+}
+
+#santa {
+    left: 50%;
+    top: 38%;
+    width: 6%;
+    z-index: 3;
+    transition: top 1s, left 1s;
+}
+
+#regalo {
+    left: 50%;
+    top: 62%;
+    width: 7%;
+    z-index: 3;
+    filter: drop-shadow(0 0 12px gold);
+}
+
+#trineo {
+    position: absolute;
+    left: 46%;
+    top: 43%;
+    width: 29%;
+    z-index: 7;
+    transition: transform 2s ease-in, opacity 2s;
+}
+
+#dibujoTrineo {
+    width: 100%;
+    image-rendering: pixelated;
+}
+
+#trineo.vuela {
+    transform: translate(230%, -200%) rotate(-15deg);
+    opacity: 0;
+}
+
+#mensaje {
+    position: absolute;
+    bottom: 5%;
+    width: 90%;
+    left: 5%;
+    text-align: center;
+    font-size: clamp(9px, 1.1vw, 14px);
+    line-height: 2;
+}
+
+#accion {
+    position: absolute;
+    bottom: 13%;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+button {
+    background: #702d38;
+    color: #f5d89a;
+    border: 3px solid #b28b60;
+    padding: 14px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+dialog {
+    background: #302436;
+    color: #f5d89a;
+    border: 4px solid #b28b60;
+    padding: 30px;
+    text-align: center;
+    max-width: 80vw;
+    font-size: 13px;
+    line-height: 2;
+}
+
+dialog::backdrop {
+    background: #100d18bb;
+}
+
+[hidden] {
+    display: none !important;
+}
+</style>
+</head>
+
+<body>
+
+<main id="prision">
+
+    <h1>La prisión helada</h1>
+
+    <div id="celda">
+        <div id="rejas"></div>
+    </div>
+
+    <canvas id="santa" width="24" height="30"></canvas>
+
+    <div id="trineo" hidden>
+        <canvas id="dibujoTrineo" width="64" height="28"></canvas>
+    </div>
+
+    <img id="regalo" src="assets/items/cofre.png" hidden>
+
+    <img id="jugador" alt="Jugador">
+
+    <button id="accion" hidden>E - Abrir celda</button>
+
+    <p id="mensaje">
+        Acércate a la celda de Papá Noel.
+    </p>
+
+</main>
+
+<dialog id="final">
+    <h2>¡Navidad salvada!</h2>
+
+    <p>Has rescatado a Papá Noel.</p>
+
+    <p>Has conseguido la llave mágica del refugio.</p>
+
+    <p>Monedas obtenidas: <span id="ganadas">0</span></p>
+
+    <p>Monedas totales: <span id="total">0</span></p>
+
+    <button id="volver">Volver al refugio</button>
+</dialog>
+
+<script>
+
+const jugador = document.getElementById("jugador");
+const santa = document.getElementById("santa");
+const trineo = document.getElementById("trineo");
+const regalo = document.getElementById("regalo");
+const mensaje = document.getElementById("mensaje");
+const accion = document.getElementById("accion");
+
+const personaje = localStorage.getItem("personaje") === "chica"
+    ? "chica"
+    : "chico";
+
+jugador.src = "assets/characters/" + personaje + ".png";
+
+/* Dibujo pixel art de Papá Noel */
+
+const ctx = santa.getContext("2d");
+
+function pixel(x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+}
+
+pixel(6, 2, 13, 6, "#ba303d");
+pixel(3, 5, 5, 4, "#ba303d");
+pixel(1, 7, 4, 4, "#fff5de");
+pixel(6, 8, 14, 3, "#fff5de");
+
+pixel(8, 11, 10, 5, "#efbd96");
+pixel(9, 12, 2, 2, "#292331");
+pixel(15, 12, 2, 2, "#292331");
+
+pixel(6, 15, 14, 2, "#fff5de");
+pixel(8, 17, 10, 4, "#fff5de");
+pixel(10, 21, 6, 2, "#e4d7cc");
+
+pixel(4, 19, 16, 7, "#b82c3d");
+pixel(3, 20, 4, 4, "#e9c2a0");
+pixel(17, 20, 4, 4, "#e9c2a0");
+
+pixel(5, 23, 14, 2, "#2c2330");
+pixel(11, 23, 3, 2, "#efc85a");
+pixel(6, 27, 5, 3, "#25202a");
+pixel(14, 27, 5, 3, "#25202a");
+
+/* Dibujo del trineo */
+
+const dibujo = document.getElementById("dibujoTrineo")
+    .getContext("2d");
+
+function pieza(x, y, w, h, color) {
+    dibujo.fillStyle = color;
+    dibujo.fillRect(x, y, w, h);
+}
+
+pieza(2, 6, 5, 15, "#9d2637");
+pieza(6, 16, 29, 6, "#bf3545");
+pieza(10, 19, 23, 3, "#efc85a");
+pieza(7, 22, 3, 3, "#91602b");
+pieza(28, 22, 3, 3, "#91602b");
+pieza(3, 25, 34, 2, "#efc85a");
+
+pieza(35, 18, 12, 1, "#c8a562");
+pieza(45, 10, 13, 9, "#a87043");
+pieza(55, 5, 7, 9, "#bd8550");
+pieza(56, 1, 2, 5, "#e1c48b");
+pieza(60, 2, 2, 4, "#e1c48b");
+pieza(59, 9, 2, 2, "#201b25");
+pieza(62, 12, 2, 2, "#df3048");
+pieza(46, 19, 3, 6, "#765038");
+pieza(54, 19, 3, 6, "#765038");
+/* Saco de regalos */
+
+pieza(7, 3, 9, 3, "#54301e");
+pieza(4, 6, 15, 11, "#54301e");
+pieza(3, 9, 17, 7, "#54301e");
+
+pieza(6, 7, 11, 9, "#ad7441");
+pieza(4, 10, 4, 5, "#d39a56");
+pieza(8, 8, 5, 8, "#c88b49");
+pieza(15, 9, 4, 6, "#85502c");
+
+pieza(8, 4, 7, 2, "#e4bd5c");
+pieza(11, 5, 2, 4, "#e4bd5c");
+
+/* Movimiento */
+
+let x = 50;
+let y = 76;
+let fase = 0;
+
+const teclas = {};
+
+document.addEventListener("keydown", function(event) {
+    teclas[event.key.toLowerCase()] = true;
+
+    if (event.key.toLowerCase() === "e" && !event.repeat) {
+        interactuar();
+    }
+});
+
+document.addEventListener("keyup", function(event) {
+    teclas[event.key.toLowerCase()] = false;
+});
+
+window.addEventListener("blur", function() {
+    Object.keys(teclas).forEach(t => teclas[t] = false);
+});
+
+function cercaCelda() {
+    return x >= 40 && x <= 60 && y <= 61;
+}
+
+function cercaRegalo() {
+    return Math.hypot((x - 50) * 1.77, y - 62) < 10;
+}
+
+function moverJugador() {
+    if (fase < 3) {
+        if (teclas.w || teclas.arrowup) y -= 0.4;
+        if (teclas.s || teclas.arrowdown) y += 0.4;
+        if (teclas.a || teclas.arrowleft) x -= 0.23;
+        if (teclas.d || teclas.arrowright) x += 0.23;
+
+        x = Math.max(15, Math.min(85, x));
+        y = Math.max(56, Math.min(82, y));
+
+        jugador.style.left = x + "%";
+        jugador.style.top = y + "%";
+
+        accion.hidden = !(
+            (fase === 0 && cercaCelda()) ||
+            (fase === 2 && cercaRegalo())
+        );
+    }
+
+    requestAnimationFrame(moverJugador);
+}
+
+/* Rescate de Papá Noel */
+
+function interactuar() {
+
+    if (fase === 0 && cercaCelda()) {
+
+        fase = 1;
+
+        document.getElementById("rejas")
+            .classList.add("abiertas");
+
+        santa.style.top = "48%";
+
+        mensaje.textContent =
+            "Papá Noel: ¡Muchas gracias por salvar la Navidad!";
+
+        setTimeout(function() {
+
+            trineo.hidden = false;
+            trineo.appendChild(santa);
+
+            santa.style.width = "20%";
+            santa.style.left = "35%";
+            santa.style.top = "31%";
+
+            mensaje.textContent =
+                "¡Es hora de repartir los regalos!";
+
+        }, 2000);
+
+        setTimeout(function() {
+
+            trineo.classList.add("vuela");
+
+        }, 3500);
+
+        setTimeout(function() {
+
+            regalo.hidden = false;
+            fase = 2;
+
+            accion.textContent = "E - Abrir regalo";
+
+            mensaje.textContent =
+                "Papá Noel te ha dejado un regalo.";
+
+        }, 5600);
+    }
+
+    else if (fase === 2 && cercaRegalo()) {
+
+        fase = 3;
+        accion.hidden = true;
+
+        regalo.animate([
+            { transform: "translate(-50%, -50%) rotate(-8deg)" },
+            { transform: "translate(-50%, -65%) rotate(8deg)" },
+            { transform: "translate(-50%, -50%) rotate(0deg)" }
+        ], {
+            duration: 450
+        });
+
+        setTimeout(function() {
+
+            regalo.src = "assets/items/cofre_abierto.png";
+            regalo.style.filter = "none";
+
+            const llave = document.createElement("canvas");
+
+            llave.width = 18;
+            llave.height = 28;
+
+            llave.style.cssText = `
+                position: absolute;
+                left: ${x}%;
+                top: ${y - 9}%;
+                width: 4%;
+                transform: translate(-50%, -100%);
+                image-rendering: pixelated;
+                z-index: 15;
+                filter: drop-shadow(0 0 10px gold);
+            `;
+
+            const k = llave.getContext("2d");
+
+            k.fillStyle = "#98601c";
+            k.fillRect(3, 1, 12, 14);
+            k.fillRect(1, 4, 16, 8);
+            k.fillRect(7, 13, 5, 14);
+            k.fillRect(11, 21, 6, 6);
+
+            k.fillStyle = "#ffd44f";
+            k.fillRect(4, 2, 10, 12);
+            k.fillRect(2, 5, 14, 6);
+            k.fillRect(8, 14, 3, 12);
+            k.fillRect(11, 22, 5, 4);
+
+            k.clearRect(6, 5, 6, 6);
+
+            k.fillStyle = "#fff6b0";
+            k.fillRect(4, 3, 5, 2);
+            k.fillRect(8, 15, 1, 9);
+
+            document.getElementById("prision")
+                .appendChild(llave);
+
+            llave.animate([
+                {
+                    transform: "translate(-50%, 0%)",
+                    opacity: 0
+                },
+                {
+                    transform: "translate(-50%, -100%)",
+                    opacity: 1
+                }
+            ], {
+                duration: 800,
+                easing: "ease-out",
+                fill: "forwards"
+            });
+
+            mensaje.textContent =
+                "¡Has conseguido la llave mágica!";
+
+            localStorage.setItem("llaveRefugio", "true");
+
+        }, 450);
+
+        setTimeout(function() {
+
+            document.getElementById("ganadas").textContent =
+                sessionStorage.getItem("monedasRescate") || 0;
+
+            document.getElementById("total").textContent =
+                localStorage.getItem("monedasTotales") || 0;
+
+            document.getElementById("final").showModal();
+
+            sessionStorage.removeItem("monedasRescate");
+
+        }, 3000);
+    }
+}
+
+accion.addEventListener("click", interactuar);
+
+document.getElementById("volver")
+    .addEventListener("click", function() {
+        window.location.href = "lobby.html";
+    });
+
+moverJugador();
+
+</script>
+
+<script src="caminar.js"></script>
+
+</body>
+</html>

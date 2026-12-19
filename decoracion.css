@@ -1,0 +1,428 @@
+.acebo {
+    position: absolute;
+    top: 8px;
+    width: 85px;
+    height: 60px;
+    pointer-events: none;
+}
+
+.acebo.izquierda {
+    left: 10px;
+}
+
+.acebo.derecha {
+    right: 10px;
+    transform: scaleX(-1);
+}
+
+.acebo::before,
+.acebo::after {
+    content: "";
+    position: absolute;
+    width: 55px;
+    height: 30px;
+    background: linear-gradient(
+        #619c47 45%, #285c35 45%
+    );
+    clip-path: polygon(
+        0 50%, 18% 25%, 15% 0,
+        40% 15%, 50% 0, 65% 20%,
+        90% 10%, 100% 50%,
+        90% 90%, 65% 80%, 50% 100%,
+        40% 85%, 15% 100%, 18% 75%
+    );
+}
+
+.acebo::before {
+    left: 0;
+    top: 15px;
+    transform: rotate(30deg);
+}
+
+.acebo::after {
+    left: 28px;
+    top: 8px;
+    transform: rotate(-35deg);
+}
+
+.acebo i {
+    position: absolute;
+    left: 32px;
+    top: 25px;
+    width: 12px;
+    height: 12px;
+    background: #e54848;
+    border-radius: 3px;
+    z-index: 1;
+    box-shadow: -8px 8px #b92b39,
+                 7px 8px #bb2934,
+                 inset 3px 3px #ff8a80;
+}
+
+
+
+
+
+#victoria, #tienda, #minimapa {
+    overflow: visible;
+}
+
+.acebo {
+    top: 0;
+    z-index: 20;
+}
+
+.acebo.izquierda {
+    left: 0;
+    transform: translate(-50%, -50%);
+}
+
+.acebo.derecha {
+    right: 0;
+    transform: translate(50%, -50%) scaleX(-1);
+}
+
+#minimapa .acebo.izquierda {
+    transform: translate(-50%, -50%) scale(0.48);
+}
+
+#minimapa .acebo.derecha {
+    transform: translate(50%, -50%) scale(0.48) scaleX(-1);
+}
+
+
+
+
+.marcoNavidad {
+    overflow: visible;
+}
+
+
+
+
+.marcoNavidad::before {
+    content: "";
+    position: absolute;
+    top: -7px;
+    left: 3px;
+    right: 3px;
+    height: 22px;
+    background: linear-gradient(#ffffff 50%, #c4deee);
+
+    clip-path: polygon(
+        0 0, 100% 0, 100% 45%,
+        92% 45%, 92% 65%,
+        88% 65%, 86% 100%,
+        83% 75%, 80% 45%,
+        65% 45%, 65% 60%,
+        45% 60%, 45% 40%,
+        25% 40%, 25% 70%,
+        20% 70%, 18% 100%,
+        15% 60%, 0 60%
+    );
+
+    pointer-events: none;
+    z-index: 3;
+}
+
+.marcoNavidad::after {
+    content: "";
+    position: absolute;
+    bottom: -13px;
+    left: -5px;
+    right: -5px;
+    height: 22px;
+
+    background:
+        linear-gradient(#ffffff, #eef7ff)
+            left 7px bottom 9px / 10px 4px no-repeat,
+
+        linear-gradient(#ffffff, #e0edf7)
+            left 3px bottom 5px / 21px 5px no-repeat,
+
+        linear-gradient(#e8f4ff, #b9d1e5)
+            left bottom / 28px 6px no-repeat,
+
+        radial-gradient(circle at 10px 19px, #ffdc65 0 3px, transparent 4px)
+            0 0 / 80px 22px repeat-x,
+
+        radial-gradient(circle at 30px 19px, #ff6565 0 3px, transparent 4px)
+            0 0 / 80px 22px repeat-x,
+
+        radial-gradient(circle at 50px 5px, #78c9ff 0 3px, transparent 4px)
+            0 0 / 80px 22px repeat-x,
+
+        radial-gradient(circle at 70px 5px, #82e278 0 3px, transparent 4px)
+            0 0 / 80px 22px repeat-x,
+
+        radial-gradient(ellipse 20px 10px at 20px 0px,
+            transparent 78%, #c4a04a 80% 98%, transparent 100%)
+            left bottom / 80px 11px repeat-x,
+
+        radial-gradient(ellipse 20px 10px at 60px 11px,
+            transparent 78%, #c4a04a 80% 98%, transparent 100%)
+            left top / 80px 11px repeat-x;
+
+    filter: drop-shadow(0 0 3px #ffcf7780);
+    pointer-events: none;
+    z-index: 5;
+}
+
+
+
+.cintasNavidad {
+    position: absolute;
+    inset: 15px 0 0;
+    pointer-events: none;
+    z-index: 4;
+}
+
+.cintaLateral {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 33px;
+    display: flex;
+    flex-direction: column;
+}
+
+.cintaLateral.izquierda {
+    left: -17px;
+}
+
+.cintaLateral.derecha {
+    right: -17px;
+    transform: scaleX(-1);
+}
+
+.cintaLateral i {
+    position: relative;
+    flex: 1;
+    margin-top: -7px;
+    border-left: 2px solid #e2b65d;
+    border-right: 2px solid #c69b42;
+    border-radius: 40% 15% 35% 15%;
+    transform: translateX(-3px) skewY(-8deg);
+
+    background: linear-gradient(
+        100deg,
+        #641325,
+        #ab2237 20%,
+        #e84a53 45%,
+        #f17679 55%,
+        #b52940 80%,
+        #74182c
+    );
+
+    box-shadow: 3px 4px 5px #16091288;
+}
+
+.cintaLateral i:nth-child(even) {
+    transform: translateX(5px) skewY(8deg);
+    border-radius: 15% 40% 15% 35%;
+
+    background: linear-gradient(
+        75deg,
+        #651225,
+        #a92135 35%,
+        #e64b58 65%,
+        #8b192d
+    );
+}
+
+.cintaLateral i:nth-child(2)::after,
+.cintaLateral i:nth-child(4)::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 3px;
+    width: 23px;
+    height: 8px;
+    border-radius: 60% 40% 60% 25%;
+    background: linear-gradient(white, #c4deee);
+}
+
+.cintasNavidad::before {
+    left: -17px;
+}
+
+.cintasNavidad::after {
+    right: -17px;
+    transform: scaleX(-1);
+}
+
+
+
+
+#minimapa.marcoNavidad::after {
+    background-position:
+        right 7px bottom 9px,
+        right 3px bottom 5px,
+        right bottom,
+        0 0,
+        0 0,
+        0 0,
+        0 0,
+        left bottom,
+        left top;
+}
+
+
+
+
+.cintaLateral {
+    width: 68px;
+
+    --formaCinta: polygon(
+        47% 0, 38% 5%, 29% 10%,
+        25% 15%, 29% 20%, 39% 25%,
+        49% 30%, 50% 35%, 45% 40%,
+        33% 45%, 22% 50%, 18% 55%,
+        23% 60%, 34% 65%, 47% 70%,
+        47% 75%, 38% 80%, 27% 85%,
+        25% 90%, 33% 95%, 40% 100%,
+        62% 97%, 63% 90%, 59% 85%,
+        64% 80%, 77% 75%, 82% 70%,
+        73% 65%, 59% 60%, 47% 55%,
+        45% 50%, 52% 45%, 67% 40%,
+        80% 35%, 83% 30%, 75% 25%,
+        59% 20%, 48% 15%, 47% 10%,
+        50% 5%, 53% 0
+    );
+
+    --formaHilo: polygon(
+        48% 0, 28% 5%, 13% 10%,
+        7% 15%, 9% 20%, 22% 25%,
+        45% 30%, 68% 35%, 82% 40%,
+        83% 45%, 70% 50%, 47% 55%,
+        26% 60%, 12% 65%, 12% 70%,
+        24% 75%, 45% 80%, 67% 85%,
+        75% 90%, 63% 95%, 45% 100%,
+        49% 100%, 67% 95%, 79% 90%,
+        71% 85%, 49% 80%, 28% 75%,
+        16% 70%, 16% 65%, 30% 60%,
+        51% 55%, 74% 50%, 87% 45%,
+        86% 40%, 72% 35%, 49% 30%,
+        26% 25%, 13% 20%, 11% 15%,
+        17% 10%, 32% 5%, 52% 0
+    );
+}
+
+.cintaLateral.izquierda {
+    left: -34px;
+}
+
+.cintaLateral.derecha {
+    right: -34px;
+}
+
+/* 后面的金丝线 */
+
+.cintaLateral::before {
+    inset: 0;
+    clip-path: var(--formaHilo);
+    background: #d7ad47;
+    z-index: 1;
+}
+
+/* 红色缎带 */
+
+.cintaLateral::after {
+    inset: 0;
+    clip-path: var(--formaCinta);
+
+    background:
+        linear-gradient(#ffffff, #d2e3ee)
+            53% 23% / 11px 5px no-repeat,
+
+        linear-gradient(#ffffff, #d2e3ee)
+            35% 64% / 9px 5px no-repeat,
+
+        linear-gradient(
+            90deg,
+            #8b2332,
+            #d43b43,
+            #ed5a5c,
+            #a52735
+        );
+
+    z-index: 2;
+}
+
+/* 绕到前面的金丝线 */
+
+.cintaLateral i:first-child {
+    all: unset;
+    display: block;
+    position: absolute;
+    inset: 0;
+    clip-path: var(--formaHilo);
+
+    background: linear-gradient(
+        to bottom,
+        transparent 0 25%,
+        #f4cf67 25% 55%,
+        transparent 55% 78%,
+        #f4cf67 78% 100%
+    );
+
+    z-index: 3;
+}
+
+
+
+.cintaLateral {
+    width: 42px;
+}
+
+.cintaLateral.izquierda {
+    left: -21px;
+}
+
+.cintaLateral.derecha {
+    right: -21px;
+}
+
+/* 隐藏旧飘带 */
+
+.cintaLateral > i {
+    display: none !important;
+}
+
+/* 生成连续的丝线和缎带 */
+
+.cintaLateral::before,
+.cintaLateral::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+}
+
+.cintaLateral::before {
+    clip-path: var(--formaHilo);
+    background: #d7ad47;
+    z-index: 1;
+}
+
+.cintaLateral::after {
+    clip-path: var(--formaCinta);
+
+    background: linear-gradient(
+        90deg,
+        #942536,
+        #d43b43,
+        #b52935
+    );
+
+    z-index: 2;
+}
+
+/* 只保留前面的金丝线 */
+
+.cintaLateral > i:first-child {
+    display: block !important;
+}

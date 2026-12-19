@@ -2,7 +2,7 @@ const audio = document.getElementById("audioContinuar");
 
 document.addEventListener("click", function () {
     setTimeout(function () {
-        window.location.href = "seleccion.html";
+        window.location.href = "historia.html";
     }, 2000);
 
     document.getElementById("pantallaNegra").classList.add("activa");

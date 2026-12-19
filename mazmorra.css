@@ -619,3 +619,429 @@ body {
     z-index: 3;
     filter: drop-shadow(0 0 7px #ffffff99);
 }
+
+
+
+#portal {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 7%;
+    aspect-ratio: 2 / 3;
+    transform: translate(-50%, -50%);
+    border: 4px solid #83dfff;
+    border-radius: 50%;
+    box-shadow:
+        0 0 15px #35bfff,
+        0 0 35px #3278ff,
+        inset 0 0 25px #35bfff;
+    background: radial-gradient(
+        circle,
+        #d6faff,
+        #398bff 35%,
+        #382c91 70%,
+        transparent
+    );
+    animation: girarPortal 3s linear infinite;
+    pointer-events: none;
+    z-index: 1;
+}
+
+@keyframes girarPortal {
+    0%, 100% {
+        transform: translate(-50%, -50%) scale(0.95);
+    }
+
+    50% {
+        transform: translate(-50%, -50%) scale(1.05);
+    }
+}
+
+
+
+
+
+.enemigo.rey_nieves {
+    width: 12%;
+}
+
+.enemigo.rey_nieves .vidaEnemigo {
+    display: none;
+}
+
+.restos[src$="rey_nieves_muerto.png"] {
+    width: 19%;
+}
+
+#hudJefe {
+    position: absolute;
+    top: 3%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 46%;
+    text-align: center;
+    color: #fff1d6;
+    z-index: 15;
+    pointer-events: none;
+    font-family: 'Press Start 2P', monospace;
+}
+
+.nombreJefe {
+    font-size: 15px;
+    margin-bottom: 10px;
+    text-shadow: 2px 3px 0 #17111e;
+}
+
+.barraJefe {
+    position: relative;
+    height: 24px;
+    background-color: #302436;
+    border: 3px solid #d6bc8b;
+    box-shadow: 3px 3px 0 #17111e;
+    overflow: hidden;
+}
+
+#rellenoJefe {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        #ef7580 15%,
+        #b93649 15%
+    );
+    transition: width 0.15s ease;
+}
+
+#textoJefe {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: white;
+    text-shadow: 2px 2px 0 #302436;
+}
+
+
+
+
+#introJefe {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 11, 24, 0.9);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #f5d89a;
+    font-family: 'Press Start 2P', monospace;
+    pointer-events: none;
+    z-index: 30;
+}
+
+#introJefe img {
+    width: 24%;
+    max-height: 45%;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+#introJefe h2 {
+    font-size: 24px;
+    text-shadow: 3px 4px 0 #15111e;
+}
+
+#introJefe p {
+    color: #d3e7ff;
+    font-size: 11px;
+}
+
+
+.enemigo.rey_nieves.saltando img {
+    animation: saltoRey 0.6s ease-in-out;
+}
+
+@keyframes saltoRey {
+    0%, 100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-45%);
+    }
+}
+
+
+.bolaNieve.bolaJefe {
+    width: 1.7%;
+    background-color: #fff2f3;
+    box-shadow: inset -4px -4px 0 #bc425e;
+}
+
+
+.hieloJefe {
+    position: absolute;
+    width: 3%;
+    aspect-ratio: 1;
+    transform: translate(-50%, -50%);
+    background-color: #de455877;
+    border: 2px solid #ff6464;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 1;
+    animation: avisoHieloJefe 0.4s infinite alternate;
+}
+
+@keyframes avisoHieloJefe {
+    from {
+        opacity: 0.4;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.hieloJefe.activo {
+    animation: none;
+    background-color: #599bcbbb;
+    border-color: #e5f7ff;
+}
+
+.hieloJefe.activo::after {
+    content: "";
+    position: absolute;
+    width: 125%;
+    height: 145%;
+    left: 50%;
+    bottom: 10%;
+    transform: translateX(-50%);
+
+    background: linear-gradient(
+        110deg,
+        #f4fbff 25%,
+        #bbecff 48%,
+        #66b9ed 72%,
+        #326eb8
+    );
+
+    clip-path: polygon(
+        0 100%,
+        12% 53%,
+        25% 76%,
+        46% 0,
+        64% 61%,
+        82% 25%,
+        100% 100%
+    );
+}
+
+
+
+
+
+.hieloJefe {
+    width: 2.4%;
+    z-index: 0;
+}
+
+.hieloJefe.activo::after {
+    transform-origin: center bottom;
+    animation: crecerHielo 0.18s ease-out both;
+}
+
+@keyframes crecerHielo {
+    from {
+        transform: translateX(-50%) scaleY(0);
+    }
+
+    to {
+        transform: translateX(-50%) scaleY(1);
+    }
+}
+
+
+
+.hieloJefe.activo {
+    background-color: #599bcb55;
+    border: none;
+    z-index: 0;
+}
+
+.hieloJefe.desapareciendo {
+    animation: desaparecerHielo 0.2s ease-in forwards;
+}
+
+@keyframes desaparecerHielo {
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0;
+    }
+}
+
+
+
+#victoria {
+    background: #302436;
+    color: #f5d89a;
+    border: 4px solid #b28b60;
+    padding: 45px;
+    text-align: center;
+    font-family: 'Press Start 2P', monospace;
+}
+
+#victoria::backdrop {
+    background: rgba(15, 11, 22, 0.85);
+}
+
+#victoria h2 {
+    color: #ffda76;
+    font-size: 24px;
+    margin-bottom: 35px;
+}
+
+#victoria p {
+    font-size: 12px;
+    line-height: 2;
+}
+
+#volverLobby {
+    margin-top: 25px;
+    padding: 15px 25px;
+    background: #702d38;
+    color: #f5d89a;
+    border: 2px solid #b28b60;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+#volverLobby:hover {
+    background: #a63d50;
+}
+
+
+
+
+#victoria {
+    padding-top: 65px;
+    box-shadow: 0 0 0 5px #17111e,
+                inset 0 0 25px #17111e;
+}
+
+
+
+#pausarJuego {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 48px;
+    height: 48px;
+    background: #302436;
+    color: #f5d89a;
+    border: 3px solid #b28b60;
+    font-size: 24px;
+    cursor: pointer;
+    z-index: 20;
+}
+
+#pausarJuego:hover {
+    background: #702d38;
+}
+
+#menuPausa {
+    background: #302436;
+    color: #f5d89a;
+    border: 4px solid #b28b60;
+    padding: 40px;
+    text-align: center;
+    font-family: 'Press Start 2P', monospace;
+}
+
+#menuPausa::backdrop {
+    background: #15111ecc;
+}
+
+#menuPausa h2 {
+    font-size: 18px;
+    line-height: 1.8;
+    margin-bottom: 30px;
+}
+
+#reanudarJuego {
+    background: #702d38;
+    color: #f5d89a;
+    border: 2px solid #b28b60;
+    padding: 16px 25px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.juegoPausado * {
+    animation-play-state: paused !important;
+}
+
+
+
+
+
+#pausarJuego::before {
+    content: "";
+    display: block;
+    width: 18px;
+    height: 22px;
+    margin: auto;
+    background: linear-gradient(
+        to right,
+        #f5d89a 0 35%,
+        transparent 35% 65%,
+        #f5d89a 65% 100%
+    );
+}
+
+
+
+
+.botonesPausa {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+#salirAlLobby {
+    background: #51465d;
+    color: #f5d89a;
+    border: 2px solid #b28b60;
+    padding: 16px 25px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+#salirAlLobby:hover {
+    background: #702d38;
+}
+
+#salirAlLobby[hidden] {
+    display: none;
+}
+
+
+
+
+#avisoCofre {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    background: #211a2b;
+    color: #f5d89a;
+    border: 2px solid #b28b60;
+    padding: 8px;
+    font-family: 'Press Start 2P', monospace;
+    font-size: 10px;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 15;
+}
