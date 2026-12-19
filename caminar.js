@@ -122,6 +122,14 @@
             !document.querySelector("dialog[open]") &&
             !personajeJuego.classList.contains("muerto");
 
+            const direccion = personajeJuego.style.transform
+                .includes("scaleX(-1)") ? -1 : 1;
+
+            const inclinacion = moviendo ? 15 : 0;
+
+            personajeJuego.style.transform =
+                "translate(-50%, -50%) scaleX(" +
+                direccion + ") rotate(" + inclinacion + "deg)";
         let ruta = "assets/characters/" + tipo + ".png";
 
         if (moviendo && fotogramas[tipo]) {
