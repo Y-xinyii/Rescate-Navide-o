@@ -159,6 +159,19 @@ en el navegador:
 De esta forma, algunos datos se mantienen aunque el jugador
 cierre el navegador.
 
+
+### Nota para la competición
+
+Los datos de cada jugador se guardan de forma local en su navegador.
+
+Si varios jugadores utilizan el mismo ordenador, se recomienda
+abrir el juego en una ventana de incógnito y cerrar todas las ventanas
+de incógnito al finalizar cada partida.
+
+De esta forma, todos los participantes podrán comenzar desde cero
+y jugar en igualdad de condiciones.
+
+
 ## Estado del proyecto
 
 Actualmente, el videojuego dispone de una versión funcional
