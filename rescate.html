@@ -210,6 +210,10 @@ const trineo = document.getElementById("trineo");
 const regalo = document.getElementById("regalo");
 const mensaje = document.getElementById("mensaje");
 const accion = document.getElementById("accion");
+const vozSanta = new Audio("assets/sounds/hohoho.wav.mp3");
+
+vozSanta.preload = "auto";
+vozSanta.volume = 0.8;
 
 const personaje = localStorage.getItem("personaje") === "chica"
     ? "chica"
@@ -373,6 +377,12 @@ function interactuar() {
         }, 2000);
 
         setTimeout(function() {
+
+            mensaje.textContent = "¡Ho, ho, ho! ¡Feliz Navidad!";
+
+            vozSanta.play().catch(function(error) {
+                console.log("Error al reproducir el audio:", error);
+            });
 
             trineo.classList.add("vuela");
 
